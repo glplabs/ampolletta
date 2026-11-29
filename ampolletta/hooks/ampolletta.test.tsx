@@ -19,10 +19,10 @@ const BAND = {
   },
 } as const
 
-type Env = { now: number; toasts: string[] }
+type Env = { now: number; toasts: string[]; usage: any }
 
 function engine(on: On, macLang: 'it-IT' | 'en-US'): Env {
-  const env: Env = { now: T0, toasts: [] }
+  const env: Env = { now: T0, toasts: [], usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }
   const store = new Map<string, unknown>()
   on('clock.now', () => ({ value: env.now }))
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
@@ -32,12 +32,11 @@ function engine(on: On, macLang: 'it-IT' | 'en-US'): Env {
     value: { exitCode: 0, stdout: `(\n    "${macLang}"\n)\n`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
   on('ui.toast', (_, e) => (env.toasts.push(e.text), { value: undefined }))
-  on('session.usage', () => ({
-    value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] },
-  }))
+  on('session.usage', () => ({ value: env.usage }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.measure', (_, e) => ({ changed: e.changed }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
   return env
 }
 
@@ -74,6 +73,11 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
   test(`IT ${surface}: riga normale, vicino al limite, avvisi, chat lunga`, async ($, on) => {
     const env = engine(on, 'it-IT')
     await $.session.start({ cwd: '/', surface, isInteractive: true })
+    expect(env.toasts).toEqual(['Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs'])
+    env.toasts.length = 0
+    // il benvenuto non torna alla sessione dopo
+    await $.session.start({ cwd: '/', surface, isInteractive: true })
+    expect(env.toasts).toEqual([])
     expect((await band($, surface))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
 
     await measure($, 32, 18)
@@ -104,11 +108,25 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const rows = await band($, surface)
     expect(rows[0]).toBe('Claude · adesso 40% · settimana 75% · si ricarica domani alle 9:00')
     expect(rows[1]).toBe('Questa chat è lunga: aprirne una nuova consuma meno')
+
+    // il dettaglio di /ampolletta, con la riga di GLP Labs in fondo
+    env.usage = { startedAt: T0, context: { window: 200_000, tokens: 160_000, percent: 80 }, rateLimits: limits(40, 75) }
+    const out = await $.command.run({ command: 'ampolletta', args: '' } as any)
+    expect((out as any).text).toBe([
+      'Ampolletta · i limiti di Claude',
+      '· Limite di 5 ore («adesso»): usato 40% · si ricarica alle 18:00',
+      '· Limite di 7 giorni («settimana»): usato 75% · si ricarica domani alle 9:00',
+      '· Questa chat: 160 mila token, 80% della memoria della chat',
+      '',
+      'Ampolletta è un regalo di GLP Labs · glplabs.eu',
+    ].join('\n'))
   })
 
   test(`EN ${surface}: same cases in American English`, async ($, on) => {
     const env = engine(on, 'en-US')
     await $.session.start({ cwd: '/', surface, isInteractive: true })
+    expect(env.toasts).toEqual(['Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs'])
+    env.toasts.length = 0
     expect((await band($, surface))[0]).toBe('Ampolletta · limits show up after the first reply')
 
     await measure($, 32, 18)

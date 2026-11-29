@@ -83,6 +83,8 @@ const TEXT = {
     cmdUsed: (p: string) => `usato ${p}`,
     cmdChat: (k: number, p: string) => `Questa chat: ${k} mila token, ${p} della memoria della chat`,
     cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro o Max.',
+    welcome: 'Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs',
+    gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
   },
   en: {
     now: 'now',
@@ -108,6 +110,8 @@ const TEXT = {
     cmdUsed: (p: string) => `${p} used`,
     cmdChat: (k: number, p: string) => `This chat: ${k}k tokens, ${p} of the chat’s memory`,
     cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro or Max.',
+    welcome: 'Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs',
+    gift: 'Ampolletta is a gift from GLP Labs · glplabs.eu',
   },
 } as const
 
@@ -186,6 +190,11 @@ export const register: Register = on => {
     const lang = await detectLang($)
     await update($, language, () => lang)
     await $.command.register({ name: 'ampolletta', description: TEXT[lang].cmdDescription })
+    // Benvenuto: una volta sola, alla prima sessione dopo l'installazione.
+    if ((await $.store.get('welcomed')) !== true) {
+      await $.store.set('welcomed', true)
+      $.ui.toast(TEXT[lang].welcome, { timeoutMs: 10_000 })
+    }
     const usage = await $.session.usage()
     const at = await $.clock.now()
     if (usage.rateLimits.length > 0) {
@@ -246,7 +255,7 @@ export const register: Register = on => {
     const t = TEXT[lang]
     const usage = await $.session.usage()
     const at = await $.clock.now()
-    if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}` }
+    if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}\n\n${t.gift}` }
     const line = (label: string, l?: SessionRateLimit) => {
       if (!l) return `· ${label}: ${t.cmdMissing}`
       const reset = l.resetsAt ? ` · ${t.resets(when(Date.parse(l.resetsAt), at, lang))}` : ''
@@ -263,6 +272,7 @@ export const register: Register = on => {
     if (usage.context.tokens !== undefined) {
       rows.push(`· ${t.cmdChat(Math.round(usage.context.tokens / 1000), pct(usage.context.percent ?? 0))}`)
     }
+    rows.push('', t.gift)
     return { text: rows.join('\n') }
   })
 
