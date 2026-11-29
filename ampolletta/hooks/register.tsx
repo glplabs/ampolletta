@@ -74,6 +74,15 @@ const TEXT = {
       `Ampolletta · limite di ${label} finito · si ricarica ${w}`,
     nowLong: 'queste 5 ore',
     weekLong: 'questa settimana',
+    cmdDescription: 'Mostra i limiti di Claude in dettaglio',
+    cmdTitle: 'Ampolletta · i limiti di Claude',
+    cmdNow: 'Limite di 5 ore («adesso»)',
+    cmdWeek: 'Limite di 7 giorni («settimana»)',
+    cmdOther: (k: string) => `Altro limite (${k})`,
+    cmdMissing: 'Claude non l’ha ancora comunicato',
+    cmdUsed: (p: string) => `usato ${p}`,
+    cmdChat: (k: number, p: string) => `Questa chat: ${k} mila token, ${p} della memoria della chat`,
+    cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro o Max.',
   },
   en: {
     now: 'now',
@@ -90,6 +99,15 @@ const TEXT = {
       `Ampolletta · ${label} limit reached · resets ${w}`,
     nowLong: 'these 5 hours',
     weekLong: 'this week',
+    cmdDescription: 'Show Claude’s usage limits in detail',
+    cmdTitle: 'Ampolletta · Claude’s usage limits',
+    cmdNow: '5-hour limit (“now”)',
+    cmdWeek: '7-day limit (“week”)',
+    cmdOther: (k: string) => `Other limit (${k})`,
+    cmdMissing: 'not reported by Claude yet',
+    cmdUsed: (p: string) => `${p} used`,
+    cmdChat: (k: number, p: string) => `This chat: ${k}k tokens, ${p} of the chat’s memory`,
+    cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro or Max.',
   },
 } as const
 
@@ -167,6 +185,7 @@ export const register: Register = on => {
     await update($, language, () => 'en')
     const lang = await detectLang($)
     await update($, language, () => lang)
+    await $.command.register({ name: 'ampolletta', description: TEXT[lang].cmdDescription })
     const usage = await $.session.usage()
     const at = await $.clock.now()
     if (usage.rateLimits.length > 0) {
@@ -220,6 +239,31 @@ export const register: Register = on => {
     }
 
     return next(e)
+  })
+
+  on('command.run', { command: 'ampolletta' }, async $ => {
+    const lang = await read($, language)
+    const t = TEXT[lang]
+    const usage = await $.session.usage()
+    const at = await $.clock.now()
+    if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}` }
+    const line = (label: string, l?: SessionRateLimit) => {
+      if (!l) return `· ${label}: ${t.cmdMissing}`
+      const reset = l.resetsAt ? ` · ${t.resets(when(Date.parse(l.resetsAt), at, lang))}` : ''
+      return `· ${label}: ${t.cmdUsed(pct(l.percentUsed))}${reset}`
+    }
+    const rows = [
+      t.cmdTitle,
+      line(t.cmdNow, usage.rateLimits.find(l => l.kind === 'five_hour')),
+      line(t.cmdWeek, usage.rateLimits.find(l => l.kind === 'seven_day')),
+      ...usage.rateLimits
+        .filter(l => l.kind !== 'five_hour' && l.kind !== 'seven_day')
+        .map(l => line(t.cmdOther(l.kind), l)),
+    ]
+    if (usage.context.tokens !== undefined) {
+      rows.push(`· ${t.cmdChat(Math.round(usage.context.tokens / 1000), pct(usage.context.percent ?? 0))}`)
+    }
+    return { text: rows.join('\n') }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

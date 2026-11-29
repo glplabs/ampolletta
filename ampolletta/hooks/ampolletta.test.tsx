@@ -29,7 +29,7 @@ function engine(on: On, macLang: 'it-IT' | 'en-US'): Env {
   on('store.set', (_, e) => (store.set(e.key, e.value), { value: undefined }))
   on('env.get', () => ({ value: undefined }))
   on('process.run', () => ({
-    value: { exitCode: 0, stdout: `(\n    "${macLang}"\n)\n`, stderr: '' },
+    value: { exitCode: 0, stdout: `(\n    "${macLang}"\n)\n`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
   on('ui.toast', (_, e) => (env.toasts.push(e.text), { value: undefined }))
   on('session.usage', () => ({
