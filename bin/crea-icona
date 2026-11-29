@@ -1,0 +1,11 @@
+#!/bin/bash
+# Crea l'icona di Ampolletta: risorse/ampolletta-*.png e l'icona del plugin (ampolletta/.claude-plugin/icon.png).
+set -euo pipefail
+QUI="$(cd "$(dirname "$0")/.." && pwd)"
+T="$(mktemp -d)"
+cp "$QUI/risorse/CreaIcona.swift" "$T/main.swift"
+swiftc "$QUI/risorse/Simboli.swift" "$T/main.swift" -o "$T/crea-icona"
+"$T/crea-icona" "$QUI/risorse"
+cp "$QUI/risorse/ampolletta-1024.png" "$QUI/ampolletta/.claude-plugin/icon.png"
+rm -rf "$T"
+echo "✓ risorse/ampolletta-*.png e ampolletta/.claude-plugin/icon.png"
