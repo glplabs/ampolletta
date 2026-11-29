@@ -26,7 +26,12 @@ The name comes from the *ampolletta*, the half-hour sandglass sailors turned at 
 
 ## Install
 
-**From the Claude desktop app, no Terminal:** click **+** next to the prompt box › **Plugins** › **Add marketplace**, enter `glplabs/ampolletta`, then **Add plugin** › Ampolletta.
+**From the Claude desktop app, no Terminal:**
+
+1. Open **Plugins** (in the sidebar, or **+** next to the prompt box › Plugins › Manage plugins).
+2. Click **Add** › **Add marketplace** › **Add from a repository**, and enter `glplabs/ampolletta`.
+3. Next to Ampolletta, click **Add to this computer**, then **Continue**. Claude warns that plugins can run code: Ampolletta only checks your system language (see below) and sends nothing anywhere.
+4. Open a new session: the line appears above the prompt box after the first reply.
 
 **From a terminal session:**
 
@@ -34,7 +39,7 @@ The name comes from the *ampolletta*, the half-hour sandglass sailors turned at 
 /plugin install ampolletta --marketplace glplabs/ampolletta
 ```
 
-To remove it: **+** › **Plugins** › Ampolletta › Uninstall (or `/plugin uninstall ampolletta`).
+To remove it: **Plugins** › Ampolletta › **⋯** › remove (or `/plugin uninstall ampolletta`).
 
 ## What it runs, reads and sends
 
@@ -48,7 +53,7 @@ To remove it: **+** › **Plugins** › Ampolletta › Uninstall (or `/plugin un
 
 Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · adesso 32% · settimana 18%`: «adesso» è il limite di 5 ore, «settimana» quello di 7 giorni. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Funziona dove gira Claude Code: Mac, Windows e Linux (provata su Mac). Parla italiano se il computer è in italiano. Non funziona nella chat normale di claude.ai, dove i limiti sono in Impostazioni › Utilizzo. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
 
-**Installare dall'app Claude, senza Terminale:** «+» accanto alla casella › Plugins › Add marketplace › `glplabs/ampolletta` › Add plugin.
+**Installare dall'app Claude, senza Terminale:** **Plugin** (nella barra a sinistra) › **Aggiungi** › **Aggiungi marketplace** › **Aggiungi da un repository** › scrivi `glplabs/ampolletta` › accanto ad Ampolletta **Aggiungi a questo computer** › **Continua**. L'avviso che «potrebbe eseguire codice» compare per tutti i plugin di questo tipo: Ampolletta legge solo la lingua del computer e non manda niente in rete. Poi apri una sessione nuova. Per toglierla: Plugin › Ampolletta › ⋯.
 
 ## Support
 
