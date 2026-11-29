@@ -18,6 +18,13 @@ Claude · now 32% · week 18%
 
 The name comes from the *ampolletta*, the half-hour sandglass sailors turned at every watch.
 
+## Examples
+
+1. **Plan your afternoon.** You start a long task at 2 PM. The line reads `Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM`: you know to finish the important part first, or wait for the reset.
+2. **No surprises at the limit.** At 90% a short notice tells you, once, when the limit resets; when it runs out, another one tells you when you can start again.
+3. **Make the limits last.** After hours in the same chat, a second line says `This chat is long: a new one uses less`. Opening a new session for the next task makes every message cheaper.
+4. **Check the details.** Type `/ampolletta` to see both limits, their reset times and how big the current chat is.
+
 ## Requirements
 
 - A Claude **Pro or Max** plan: only paid plans report usage limits. On other accounts the line says so.
