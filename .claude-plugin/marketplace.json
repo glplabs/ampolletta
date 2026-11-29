@@ -1,0 +1,11 @@
+{
+  "name": "ampolletta",
+  "owner": { "name": "GLP Labs", "url": "https://glplabs.eu" },
+  "plugins": [
+    {
+      "name": "ampolletta",
+      "source": "./ampolletta",
+      "description": "Claude's usage limits always in view, in plain words · I limiti di Claude sempre in vista"
+    }
+  ]
+}

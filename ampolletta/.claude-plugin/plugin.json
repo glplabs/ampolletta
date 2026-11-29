@@ -2,7 +2,22 @@
   "name": "ampolletta",
   "version": "0.1.0",
   "description": "Claude's usage limits always in view, in plain words · I limiti di Claude sempre in vista, in parole semplici",
-  "author": { "name": "GLP Labs", "url": "https://glplabs.eu" },
+  "author": {
+    "name": "GLP Labs",
+    "url": "https://glplabs.eu"
+  },
   "homepage": "https://glplabs.eu",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "license": "Apache-2.0",
+  "keywords": [
+    "usage",
+    "limits",
+    "rate limits",
+    "status",
+    "ampolletta"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": []
+  }
 }
