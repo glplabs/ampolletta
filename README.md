@@ -1,5 +1,59 @@
 # Ampolletta
 
-Il plugin è nella cartella [ampolletta](ampolletta/) — leggi [ampolletta/README.md](ampolletta/README.md).
+**Claude's usage limits, always in view, in plain words.** · *I limiti di Claude sempre in vista, in parole semplici.*
 
-The plugin lives in [ampolletta](ampolletta/): see [ampolletta/README.md](ampolletta/README.md).
+![Ampolletta](ampolletta/.claude-plugin/icon.png)
+
+Ampolletta is a free plugin by [GLP Labs](https://glplabs.eu) for Claude Code: the Code tab of the Claude desktop app, the Terminal and VS Code. It adds one quiet line above the box where you type:
+
+```
+Claude · now 32% · week 18%
+```
+
+- **now** is your plan's 5-hour limit, **week** the 7-day one.
+- Above 70% the line turns orange and tells you when you'll run out at your current pace and when the limit resets: `Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM`.
+- A short notice appears only twice: at 90% and when a limit is reached, with the reset time.
+- When a chat gets long, a second line suggests starting a new one: long chats use up the limits faster.
+- `/ampolletta` shows every limit in detail.
+
+The name comes from the *ampolletta*, the half-hour sandglass sailors turned at every watch.
+
+## Requirements
+
+- A Claude **Pro or Max** plan: only paid plans report usage limits. On other accounts the line says so.
+- A recent Claude desktop app or Claude Code, on Mac, Windows or Linux. Ampolletta works wherever Claude Code runs (desktop Code tab, Terminal, VS Code); tested on Mac.
+- It does not run in the regular claude.ai chat: plugins that draw on screen and read usage figures exist only in Claude Code. In the chat, your usage is under Settings › Usage.
+
+## Install
+
+**From the Claude desktop app, no Terminal:** click **+** next to the prompt box › **Plugins** › **Add marketplace**, enter `glplabs/ampolletta`, then **Add plugin** › Ampolletta.
+
+**From a terminal session:**
+
+```
+/plugin install ampolletta --marketplace glplabs/ampolletta
+```
+
+To remove it: **+** › **Plugins** › Ampolletta › Uninstall (or `/plugin uninstall ampolletta`).
+
+## What it runs, reads and sends
+
+- It reads the usage figures Claude Code already has (the same ones as the status line: the 5-hour and 7-day limits, their reset time, the size of the current chat). It does not read your messages, your files or your Claude login.
+- Once per session it checks your system language, to speak Italian if your computer is in Italian and English otherwise: on a Mac it runs `/usr/bin/defaults read -g AppleLanguages`, on Windows `powershell.exe -NoProfile -Command (Get-UICulture).Name`, on Linux it reads `LANG`.
+- It keeps a few numbers on your computer (recent readings of the 5-hour limit, to estimate your pace, and which notices it already showed).
+- It sends nothing over the network and has no server. No analytics.
+- The first time it starts it shows one short welcome line, once.
+
+## Italiano
+
+Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · adesso 32% · settimana 18%`: «adesso» è il limite di 5 ore, «settimana» quello di 7 giorni. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Funziona dove gira Claude Code: Mac, Windows e Linux (provata su Mac). Parla italiano se il computer è in italiano. Non funziona nella chat normale di claude.ai, dove i limiti sono in Impostazioni › Utilizzo. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
+
+**Installare dall'app Claude, senza Terminale:** «+» accanto alla casella › Plugins › Add marketplace › `glplabs/ampolletta` › Add plugin.
+
+## Support
+
+Questions and bugs: open an issue on GitHub or write from [glplabs.eu](https://glplabs.eu).
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE). «Ampolletta» and «GLP Labs» are names of GLP Labs: a modified copy needs a name of its own.
