@@ -21,7 +21,8 @@ The name comes from the *ampolletta*, the half-hour sandglass sailors turned at 
 ## Requirements
 
 - A Claude **Pro or Max** plan: only paid plans report usage limits. On other accounts the line says so.
-- A recent Claude desktop app or Claude Code. Ampolletta works in Claude Code (desktop Code tab, Terminal, VS Code); it does not run in the regular claude.ai chat.
+- A recent Claude desktop app or Claude Code, on Mac, Windows or Linux. Ampolletta works wherever Claude Code runs (desktop Code tab, Terminal, VS Code); tested on Mac.
+- It does not run in the regular claude.ai chat: plugins that draw on screen and read usage figures exist only in Claude Code. In the chat, your usage is under Settings › Usage.
 
 ## Install
 
@@ -38,14 +39,14 @@ To remove it: **+** › **Plugins** › Ampolletta › Uninstall (or `/plugin un
 ## What it runs, reads and sends
 
 - It reads the usage figures Claude Code already has (the same ones as the status line: the 5-hour and 7-day limits, their reset time, the size of the current chat). It does not read your messages, your files or your Claude login.
-- Once per session it runs `/usr/bin/defaults read -g AppleLanguages` to see whether your Mac is in Italian; otherwise it speaks English.
+- Once per session it checks your system language, to speak Italian if your computer is in Italian and English otherwise: on a Mac it runs `/usr/bin/defaults read -g AppleLanguages`, on Windows `powershell.exe -NoProfile -Command (Get-UICulture).Name`, on Linux it reads `LANG`.
 - It keeps a few numbers on your computer (recent readings of the 5-hour limit, to estimate your pace, and which notices it already showed).
 - It sends nothing over the network and has no server. No analytics.
 - The first time it starts it shows one short welcome line, once.
 
 ## Italiano
 
-Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · adesso 32% · settimana 18%`: «adesso» è il limite di 5 ore, «settimana» quello di 7 giorni. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Parla italiano se il Mac è in italiano. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
+Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · adesso 32% · settimana 18%`: «adesso» è il limite di 5 ore, «settimana» quello di 7 giorni. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Funziona dove gira Claude Code: Mac, Windows e Linux (provata su Mac). Parla italiano se il computer è in italiano. Non funziona nella chat normale di claude.ai, dove i limiti sono in Impostazioni › Utilizzo. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
 
 **Installare dall'app Claude, senza Terminale:** «+» accanto alla casella › Plugins › Add marketplace › `glplabs/ampolletta` › Add plugin.
 

@@ -156,6 +156,24 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
   })
 }
 
+test('Windows in italiano: la lingua arriva da PowerShell', async ($, on) => {
+  const env: Env = { now: T0, toasts: [], usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }
+  on('clock.now', () => ({ value: env.now }))
+  on('store.get', () => ({ value: true }))
+  on('store.set', () => ({ value: undefined }))
+  on('env.get', () => ({ value: undefined }))
+  on('process.run', (_, e) => {
+    if (e.argv[0] === '/usr/bin/defaults') throw new Error('not found')
+    return { value: { exitCode: 0, stdout: 'it-IT\r\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('ui.toast', (_, e) => (env.toasts.push(e.text), { value: undefined }))
+  on('session.usage', () => ({ value: env.usage }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect((await band($, 'desktop'))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
+})
+
 test('account senza limiti, dopo una risposta', async ($, on) => {
   engine(on, 'it-IT')
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })

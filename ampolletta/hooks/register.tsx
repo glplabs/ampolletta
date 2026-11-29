@@ -163,22 +163,27 @@ function forecast(points: Sample[], now: Window, at: number): number | undefined
 }
 
 // ---------------------------------------------------------------------------
-// Lingua: quella del Mac (it se il Mac è in italiano, altrimenti en).
+// Lingua: quella del sistema (it se è in italiano, altrimenti en).
+// Mac: le lingue preferite; Windows: la lingua dell'interfaccia; Linux: la variabile LANG.
+
+async function ask($: EngineInterface, argv: string[], pattern: RegExp): Promise<string | undefined> {
+  try {
+    const r = await $.process.run(argv, { timeoutMs: 4000 })
+    if (r.exitCode !== 0) return undefined
+    return r.stdout.match(pattern)?.[1]?.toLowerCase()
+  } catch {
+    return undefined // il comando non c'è su questo sistema
+  }
+}
 
 async function detectLang($: EngineInterface): Promise<Lang> {
   const forced = (await $.env.get('AMPOLLETTA_LANG'))?.toLowerCase()
   if (forced === 'it' || forced === 'en') return forced
-  try {
-    const r = await $.process.run(['/usr/bin/defaults', 'read', '-g', 'AppleLanguages'], {
-      timeoutMs: 3000,
-    })
-    const first = r.stdout.match(/"?([a-zA-Z]{2})[-_"\s,]/)
-    if (r.exitCode === 0 && first) return (first[1] ?? "").toLowerCase() === 'it' ? 'it' : 'en'
-  } catch {
-    // non su un Mac: si va avanti con le variabili
-  }
-  const env = (await $.env.get('LANG')) ?? ''
-  return env.toLowerCase().startsWith('it') ? 'it' : 'en'
+  const code =
+    (await ask($, ['/usr/bin/defaults', 'read', '-g', 'AppleLanguages'], /"?([a-zA-Z]{2})[-_"\s,]/)) ??
+    (await ask($, ['powershell.exe', '-NoProfile', '-Command', '(Get-UICulture).Name'], /^\s*([a-zA-Z]{2})/)) ??
+    ((await $.env.get('LANG')) ?? '').slice(0, 2).toLowerCase()
+  return code === 'it' ? 'it' : 'en'
 }
 
 // ---------------------------------------------------------------------------
