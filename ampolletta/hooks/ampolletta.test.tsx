@@ -1,0 +1,148 @@
+import { expect, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+// Ore di prova: 29/11/2026 alle 14:00 (ora del Mac).
+const T0 = new Date(2026, 10, 29, 14, 0).getTime()
+const MIN = 60_000
+
+const BAND = {
+  plugin: 'ampolletta',
+  component: 'AbovePrompt',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: false,
+    maxRows: 10,
+    bodyColumns: 200,
+    scroll: { offset: 0, bodyRows: 10 },
+    view: {},
+  },
+} as const
+
+type Env = { now: number; toasts: string[] }
+
+function engine(on: On, macLang: 'it-IT' | 'en-US'): Env {
+  const env: Env = { now: T0, toasts: [] }
+  const store = new Map<string, unknown>()
+  on('clock.now', () => ({ value: env.now }))
+  on('store.get', (_, e) => ({ value: store.get(e.key) }))
+  on('store.set', (_, e) => (store.set(e.key, e.value), { value: undefined }))
+  on('env.get', () => ({ value: undefined }))
+  on('process.run', () => ({
+    value: { exitCode: 0, stdout: `(\n    "${macLang}"\n)\n`, stderr: '' },
+  }))
+  on('ui.toast', (_, e) => (env.toasts.push(e.text), { value: undefined }))
+  on('session.usage', () => ({
+    value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] },
+  }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  return env
+}
+
+const at = (h: number, m = 0) => new Date(2026, 10, 29, h, m).toISOString()
+const nextMonday9 = new Date(2026, 10, 30, 9, 0).toISOString()
+
+function limits(now: number, week: number) {
+  return [
+    { kind: 'five_hour', percentUsed: now, resetsAt: at(18) },
+    { kind: 'seven_day', percentUsed: week, resetsAt: nextMonday9 },
+  ]
+}
+
+async function measure($: any, now: number, week: number, tokens = 20_000) {
+  await $.session.measure({
+    context: { window: 200_000, tokens, percent: Math.round((tokens / 200_000) * 100) },
+    rateLimits: limits(now, week),
+    changed: ['rateLimits', 'context'],
+  })
+}
+
+async function band($: any, surface: 'terminal' | 'desktop' | 'vscode' | 'mobile') {
+  const ui = await $.ui.mount({ ...BAND, surface })
+  const texts: string[] = []
+  for (const re of [/Claude ·|Ampolletta ·/, /chat/i]) {
+    const t = await ui.find({ type: 'Text', text: re })
+    if (t?.text && !texts.includes(t.text)) texts.push(t.text)
+  }
+  await ui.unmount()
+  return texts
+}
+
+for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+  test(`IT ${surface}: riga normale, vicino al limite, avvisi, chat lunga`, async ($, on) => {
+    const env = engine(on, 'it-IT')
+    await $.session.start({ cwd: '/', surface, isInteractive: true })
+    expect((await band($, surface))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
+
+    await measure($, 32, 18)
+    expect((await band($, surface))[0]).toBe('Claude · adesso 32% · settimana 18%')
+
+    // ritmo: 20 punti in 40 minuti → 46 punti in 60 minuti → dal 78% al 100% in 29 minuti
+    env.now = T0 + 20 * MIN
+    await measure($, 58, 30)
+    env.now = T0 + 60 * MIN
+    await measure($, 78, 31)
+    expect((await band($, surface))[0]).toBe(
+      'Claude · adesso 78% · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00 · settimana 31%',
+    )
+
+    env.now = T0 + 90 * MIN
+    await measure($, 91, 32)
+    await measure($, 92, 32)
+    expect(env.toasts).toEqual(['Ampolletta · queste 5 ore sei al 90% del limite · si ricarica alle 18:00'])
+
+    env.now = T0 + 110 * MIN
+    await measure($, 100, 33)
+    expect(env.toasts[1]).toBe('Ampolletta · limite di queste 5 ore finito · si ricarica alle 18:00')
+    expect((await band($, surface))[0]).toBe(
+      'Claude · adesso 100% · limite finito · si ricarica alle 18:00 · settimana 33%',
+    )
+
+    await measure($, 40, 75, 160_000)
+    const rows = await band($, surface)
+    expect(rows[0]).toBe('Claude · adesso 40% · settimana 75% · si ricarica domani alle 9:00')
+    expect(rows[1]).toBe('Questa chat è lunga: aprirne una nuova consuma meno')
+  })
+
+  test(`EN ${surface}: same cases in American English`, async ($, on) => {
+    const env = engine(on, 'en-US')
+    await $.session.start({ cwd: '/', surface, isInteractive: true })
+    expect((await band($, surface))[0]).toBe('Ampolletta · limits show up after the first reply')
+
+    await measure($, 32, 18)
+    expect((await band($, surface))[0]).toBe('Claude · now 32% · week 18%')
+
+    env.now = T0 + 20 * MIN
+    await measure($, 58, 30)
+    env.now = T0 + 60 * MIN
+    await measure($, 78, 31)
+    expect((await band($, surface))[0]).toBe(
+      'Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM · week 31%',
+    )
+
+    env.now = T0 + 90 * MIN
+    await measure($, 91, 32)
+    env.now = T0 + 110 * MIN
+    await measure($, 100, 33)
+    expect(env.toasts).toEqual([
+      'Ampolletta · these 5 hours you’re at 90% of the limit · resets at 6:00 PM',
+      'Ampolletta · these 5 hours limit reached · resets at 6:00 PM',
+    ])
+
+    await measure($, 40, 75, 160_000)
+    const rows = await band($, surface)
+    expect(rows[0]).toBe('Claude · now 40% · week 75% · resets tomorrow at 9:00 AM')
+    expect(rows[1]).toBe('This chat is long: a new one uses less')
+  })
+}
+
+test('account senza limiti, dopo una risposta', async ($, on) => {
+  engine(on, 'it-IT')
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: 'ciao', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
+  expect((await band($, 'terminal'))[0]).toBe(
+    'Ampolletta · questo account non mostra limiti d’uso (servono Pro o Max)',
+  )
+})
