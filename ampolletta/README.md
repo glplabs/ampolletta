@@ -7,11 +7,11 @@
 Ampolletta is a free plugin by [GLP Labs](https://glplabs.eu) for Claude Code: the Code tab of the Claude desktop app, the Terminal and VS Code. It adds one quiet line above the box where you type:
 
 ```
-Claude · now 32% · week 18%
+Claude · used 32% of these 5 hours · 18% of the week
 ```
 
-- **now** is your plan's 5-hour limit, **week** the 7-day one.
-- Above 70% the line turns orange and tells you when you'll run out at your current pace and when the limit resets: `Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM`.
+- The percentages are how much of your plan's 5-hour and 7-day limits you have **used**, the same numbers Claude shows in Settings › Usage.
+- Above 70% the line turns orange and tells you when you'll run out at your current pace and when the limit resets: `Claude · used 78% of these 5 hours · at this pace you run out around 3:28 PM · resets at 6:00 PM`.
 - A short notice appears only twice: at 90% and when a limit is reached, with the reset time.
 - When a chat gets long, a second line suggests starting a new one: long chats use up the limits faster.
 - `/ampolletta` shows every limit in detail.
@@ -20,7 +20,7 @@ The name comes from the *ampolletta*, the half-hour sandglass sailors turned at 
 
 ## Examples
 
-1. **Plan your afternoon.** You start a long task at 2 PM. The line reads `Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM`: you know to finish the important part first, or wait for the reset.
+1. **Plan your afternoon.** You start a long task at 2 PM. The line reads `Claude · used 78% of these 5 hours · at this pace you run out around 3:28 PM · resets at 6:00 PM`: you know to finish the important part first, or wait for the reset.
 2. **No surprises at the limit.** At 90% a short notice tells you, once, when the limit resets; when it runs out, another one tells you when you can start again.
 3. **Make the limits last.** After hours in the same chat, a second line says `This chat is long: a new one uses less`. Opening a new session for the next task makes every message cheaper.
 4. **Check the details.** Type `/ampolletta` to see both limits, their reset times and how big the current chat is.
@@ -58,7 +58,7 @@ To remove it: **Plugins** › Ampolletta › **⋯** › remove (or `/plugin uni
 
 ## Italiano
 
-Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · adesso 32% · settimana 18%`: «adesso» è il limite di 5 ore, «settimana» quello di 7 giorni. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Funziona dove gira Claude Code: Mac, Windows e Linux (provata su Mac). Parla italiano se il computer è in italiano. Non funziona nella chat normale di claude.ai, dove i limiti sono in Impostazioni › Utilizzo. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
+Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'app Claude, Terminale, VS Code). Mostra sopra la casella dove scrivi una riga piccola e grigia, `Claude · usato 32% in queste 5 ore · 18% della settimana`: è quanto hai usato dei limiti di 5 ore e di 7 giorni, gli stessi numeri che Claude mostra in Impostazioni › Utilizzo. Sopra il 70% diventa arancione e dice a che ora finisci a questo ritmo e quando si ricarica. Avvisa solo al 90% e quando il limite è finito; quando la chat è lunga consiglia di aprirne una nuova. `/ampolletta` mostra i dettagli. Funziona dove gira Claude Code: Mac, Windows e Linux (provata su Mac). Parla italiano se il computer è in italiano. Non funziona nella chat normale di claude.ai, dove i limiti sono in Impostazioni › Utilizzo. Serve un piano Pro o Max. Non manda niente in rete e non legge i tuoi messaggi né il tuo accesso a Claude.
 
 **Installare dall'app Claude, senza Terminale:** **Plugin** (nella barra a sinistra) › **Aggiungi** › **Aggiungi marketplace** › **Aggiungi da un repository** › scrivi `glplabs/ampolletta` › accanto ad Ampolletta **Aggiungi a questo computer** › **Continua**. L'avviso che «potrebbe eseguire codice» compare per tutti i plugin di questo tipo: Ampolletta legge solo la lingua del computer e non manda niente in rete. Poi apri una sessione nuova. Per toglierla: Plugin › Ampolletta › ⋯.
 

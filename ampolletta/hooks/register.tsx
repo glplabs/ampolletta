@@ -60,8 +60,8 @@ const pct = (n: number) => `${Math.round(n)}%`
 
 const TEXT = {
   it: {
-    now: 'adesso',
-    week: 'settimana',
+    now: (p: string) => `usato ${p} in queste 5 ore`,
+    week: (p: string, first: boolean) => (first ? `usato ${p} della settimana` : `${p} della settimana`),
     finish: (w: string) => `a questo ritmo finisci verso le ${w}`,
     resets: (w: string) => `si ricarica ${w}`,
     over: 'limite finito',
@@ -76,8 +76,8 @@ const TEXT = {
     weekLong: 'questa settimana',
     cmdDescription: 'Mostra i limiti di Claude in dettaglio',
     cmdTitle: 'Ampolletta · i limiti di Claude',
-    cmdNow: 'Limite di 5 ore («adesso»)',
-    cmdWeek: 'Limite di 7 giorni («settimana»)',
+    cmdNow: 'Limite di 5 ore',
+    cmdWeek: 'Limite di 7 giorni',
     cmdOther: (k: string) => `Altro limite (${k})`,
     cmdMissing: 'Claude non l’ha ancora comunicato',
     cmdUsed: (p: string) => `usato ${p}`,
@@ -87,8 +87,8 @@ const TEXT = {
     gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
   },
   en: {
-    now: 'now',
-    week: 'week',
+    now: (p: string) => `used ${p} of these 5 hours`,
+    week: (p: string, first: boolean) => (first ? `used ${p} of the week` : `${p} of the week`),
     finish: (w: string) => `at this pace you run out around ${w}`,
     resets: (w: string) => `resets ${w}`,
     over: 'limit reached',
@@ -103,8 +103,8 @@ const TEXT = {
     weekLong: 'this week',
     cmdDescription: 'Show Claude’s usage limits in detail',
     cmdTitle: 'Ampolletta · Claude’s usage limits',
-    cmdNow: '5-hour limit (“now”)',
-    cmdWeek: '7-day limit (“week”)',
+    cmdNow: '5-hour limit',
+    cmdWeek: '7-day limit',
     cmdOther: (k: string) => `Other limit (${k})`,
     cmdMissing: 'not reported by Claude yet',
     cmdUsed: (p: string) => `${p} used`,
@@ -303,7 +303,7 @@ export const register: Register = on => {
     const parts: string[] = []
     let isWarm = false
     if (r.now) {
-      parts.push(`${t.now} ${pct(r.now.percent)}`)
+      parts.push(t.now(pct(r.now.percent)))
       if (r.now.percent >= WARN_AT) {
         isWarm = true
         if (r.now.percent >= 100) parts.push(t.over)
@@ -312,7 +312,7 @@ export const register: Register = on => {
       }
     }
     if (r.week) {
-      parts.push(`${t.week} ${pct(r.week.percent)}`)
+      parts.push(t.week(pct(r.week.percent), !r.now))
       if (r.week.percent >= WARN_AT) {
         isWarm = true
         if (r.week.percent >= 100) parts.push(t.over)

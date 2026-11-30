@@ -50,6 +50,14 @@ function limits(now: number, week: number) {
   ]
 }
 
+async function measureWeek($: any, week: number) {
+  await $.session.measure({
+    context: { window: 200_000, tokens: 20_000, percent: 10 },
+    rateLimits: [{ kind: 'seven_day', percentUsed: week, resetsAt: nextMonday9 }],
+    changed: ['rateLimits', 'context'],
+  })
+}
+
 async function measure($: any, now: number, week: number, tokens = 20_000) {
   await $.session.measure({
     context: { window: 200_000, tokens, percent: Math.round((tokens / 200_000) * 100) },
@@ -81,7 +89,7 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     expect((await band($, surface))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
 
     await measure($, 32, 18)
-    expect((await band($, surface))[0]).toBe('Claude · adesso 32% · settimana 18%')
+    expect((await band($, surface))[0]).toBe('Claude · usato 32% in queste 5 ore · 18% della settimana')
 
     // ritmo: 20 punti in 40 minuti → 46 punti in 60 minuti → dal 78% al 100% in 29 minuti
     env.now = T0 + 20 * MIN
@@ -89,7 +97,7 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     env.now = T0 + 60 * MIN
     await measure($, 78, 31)
     expect((await band($, surface))[0]).toBe(
-      'Claude · adesso 78% · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00 · settimana 31%',
+      'Claude · usato 78% in queste 5 ore · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00 · 31% della settimana',
     )
 
     env.now = T0 + 90 * MIN
@@ -101,21 +109,25 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     await measure($, 100, 33)
     expect(env.toasts[1]).toBe('Ampolletta · limite di queste 5 ore finito · si ricarica alle 18:00')
     expect((await band($, surface))[0]).toBe(
-      'Claude · adesso 100% · limite finito · si ricarica alle 18:00 · settimana 33%',
+      'Claude · usato 100% in queste 5 ore · limite finito · si ricarica alle 18:00 · 33% della settimana',
     )
 
     await measure($, 40, 75, 160_000)
     const rows = await band($, surface)
-    expect(rows[0]).toBe('Claude · adesso 40% · settimana 75% · si ricarica domani alle 9:00')
+    expect(rows[0]).toBe('Claude · usato 40% in queste 5 ore · 75% della settimana · si ricarica domani alle 9:00')
     expect(rows[1]).toBe('Questa chat è lunga: aprirne una nuova consuma meno')
+
+    // solo il limite settimanale, come capita oggi
+    await measureWeek($, 12)
+    expect((await band($, surface))[0]).toBe('Claude · usato 12% della settimana')
 
     // il dettaglio di /ampolletta, con la riga di GLP Labs in fondo
     env.usage = { startedAt: T0, context: { window: 200_000, tokens: 160_000, percent: 80 }, rateLimits: limits(40, 75) }
     const out = await $.command.run({ command: 'ampolletta', args: '' } as any)
     expect((out as any).text).toBe([
       'Ampolletta · i limiti di Claude',
-      '· Limite di 5 ore («adesso»): usato 40% · si ricarica alle 18:00',
-      '· Limite di 7 giorni («settimana»): usato 75% · si ricarica domani alle 9:00',
+      '· Limite di 5 ore: usato 40% · si ricarica alle 18:00',
+      '· Limite di 7 giorni: usato 75% · si ricarica domani alle 9:00',
       '· Questa chat: 160 mila token, 80% della memoria della chat',
       '',
       'Ampolletta è un regalo di GLP Labs · glplabs.eu',
@@ -130,14 +142,14 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     expect((await band($, surface))[0]).toBe('Ampolletta · limits show up after the first reply')
 
     await measure($, 32, 18)
-    expect((await band($, surface))[0]).toBe('Claude · now 32% · week 18%')
+    expect((await band($, surface))[0]).toBe('Claude · used 32% of these 5 hours · 18% of the week')
 
     env.now = T0 + 20 * MIN
     await measure($, 58, 30)
     env.now = T0 + 60 * MIN
     await measure($, 78, 31)
     expect((await band($, surface))[0]).toBe(
-      'Claude · now 78% · at this pace you run out around 3:28 PM · resets at 6:00 PM · week 31%',
+      'Claude · used 78% of these 5 hours · at this pace you run out around 3:28 PM · resets at 6:00 PM · 31% of the week',
     )
 
     env.now = T0 + 90 * MIN
@@ -151,8 +163,11 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
 
     await measure($, 40, 75, 160_000)
     const rows = await band($, surface)
-    expect(rows[0]).toBe('Claude · now 40% · week 75% · resets tomorrow at 9:00 AM')
+    expect(rows[0]).toBe('Claude · used 40% of these 5 hours · 75% of the week · resets tomorrow at 9:00 AM')
     expect(rows[1]).toBe('This chat is long: a new one uses less')
+
+    await measureWeek($, 12)
+    expect((await band($, surface))[0]).toBe('Claude · used 12% of the week')
   })
 }
 
