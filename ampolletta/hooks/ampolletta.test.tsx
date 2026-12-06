@@ -194,6 +194,94 @@ test('account senza limiti, dopo una risposta', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.turn.complete({ answer: 'ciao', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
   expect((await band($, 'terminal'))[0]).toBe(
-    'Ampolletta · questo account non mostra limiti d’uso (servono Pro o Max)',
+    'Ampolletta · questo account non mostra limiti d’uso (servono Pro, Max o Ultra)',
+  )
+})
+
+// Settimana che si ricarica sabato 5/12 alle 9:00 (iniziata sabato 28/11 alle 9:00).
+const saturday9 = new Date(2026, 11, 5, 9, 0).toISOString()
+const HOURS = 60 * MIN
+
+async function measureLimits($: any, now: number | undefined, week: number) {
+  const rateLimits: any[] = [{ kind: 'seven_day', percentUsed: week, resetsAt: saturday9 }]
+  if (now !== undefined) rateLimits.unshift({ kind: 'five_hour', percentUsed: now, resetsAt: at(18) })
+  await $.session.measure({
+    context: { window: 200_000, tokens: 20_000, percent: 10 },
+    rateLimits,
+    changed: ['rateLimits', 'context'],
+  })
+}
+
+for (const [lang, mac] of [['it', 'it-IT'], ['en', 'en-US']] as const) {
+  test(`${lang.toUpperCase()}: previsione della settimana (ritmo delle ultime 24 ore, o media se mancano)`, async ($, on) => {
+    const env = engine(on, mac)
+    await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+    const it = lang === 'it'
+
+    // sotto il 70%: nessuna previsione
+    await measureLimits($, undefined, 50)
+    expect((await band($, 'desktop'))[0]).toBe(it ? 'Claude · usato 50% della settimana' : 'Claude · used 50% of the week')
+
+    // 22 punti in 8 ore → dal 72% al 100% in circa 10 ore: lunedì verso le 8
+    env.now = T0 + 8 * HOURS
+    await measureLimits($, undefined, 72)
+    expect((await band($, 'desktop'))[0]).toBe(
+      it
+        ? 'Claude · usato 72% della settimana · a questo ritmo finisce domani verso le 8 · si ricarica sabato alle 9:00'
+        : 'Claude · used 72% of the week · at this pace it runs out tomorrow around 8 AM · resets Saturday at 9:00 AM',
+    )
+
+    // un giorno quasi fermo: a questo ritmo arriva dopo la ricarica, niente previsione
+    env.now = T0 + 30 * HOURS
+    await measureLimits($, undefined, 73)
+    expect((await band($, 'desktop'))[0]).toBe(
+      it ? 'Claude · usato 73% della settimana · si ricarica sabato alle 9:00' : 'Claude · used 73% of the week · resets Saturday at 9:00 AM',
+    )
+
+    // nessuna lettura recente (es. appena installata): media dall'inizio della settimana
+    env.now = new Date(2026, 11, 3, 14, 0).getTime()
+    await measureLimits($, undefined, 80)
+    expect((await band($, 'desktop'))[0]).toBe(
+      it
+        ? 'Claude · usato 80% della settimana · a questo ritmo finisce domani verso le 21 · si ricarica sabato alle 9:00'
+        : 'Claude · used 80% of the week · at this pace it runs out tomorrow around 9 PM · resets Saturday at 9:00 AM',
+    )
+  })
+}
+
+test('IT: due previsioni insieme, sulla riga resta la più vicina; /ampolletta le mostra tutte e due', async ($, on) => {
+  const env = engine(on, 'it-IT')
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await measureLimits($, 32, 50)
+  env.now = T0 + 20 * MIN
+  await measureLimits($, 58, 60)
+  env.now = T0 + 60 * MIN
+  await measureLimits($, 78, 75)
+  // 5 ore: 15:28; settimana: lunedì verso l'una → resta quella delle 5 ore
+  expect((await band($, 'terminal'))[0]).toBe(
+    'Claude · usato 78% in queste 5 ore · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00 · 75% della settimana · si ricarica sabato alle 9:00',
+  )
+  env.usage = {
+    startedAt: T0,
+    context: { window: 200_000 },
+    rateLimits: [
+      { kind: 'five_hour', percentUsed: 78, resetsAt: at(18) },
+      { kind: 'seven_day', percentUsed: 75, resetsAt: saturday9 },
+    ],
+  }
+  const out = await $.command.run({ command: 'ampolletta', args: '' } as any)
+  expect((out as any).text).toBe([
+    'Ampolletta · i limiti di Claude',
+    '· Limite di 5 ore: usato 78% · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00',
+    '· Limite di 7 giorni: usato 75% · a questo ritmo finisce domani verso l’una · si ricarica sabato alle 9:00',
+    '',
+    'Ampolletta è un regalo di GLP Labs · glplabs.eu',
+  ].join('\n'))
+
+  // la settimana finisce prima (15:48) delle 5 ore (15:55): resta quella della settimana
+  env.now = T0 + 90 * MIN
+  await measureLimits($, 90, 99)
+  expect((await band($, 'terminal'))[0]).toBe(
+    'Claude · usato 90% in queste 5 ore · si ricarica alle 18:00 · 99% della settimana · a questo ritmo finisce oggi verso le 16 · si ricarica sabato alle 9:00',
   )
 })

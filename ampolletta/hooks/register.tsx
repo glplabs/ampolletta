@@ -19,6 +19,7 @@ const ALERT_AT = 90
 const LONG_CHAT_TOKENS = 150_000
 const LONG_CHAT_PERCENT = 60
 const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 // ---------------------------------------------------------------------------
 // Testi
@@ -56,6 +57,29 @@ function when(ms: number, now: number, lang: Lang): string {
   return `${WEEKDAYS.en[d.getDay()]} at ${t}`
 }
 
+/**
+ * Per la previsione della settimana basta l'ora tonda: «giovedì verso le 15»,
+ * «domani verso l’una», «oggi verso mezzanotte». EN: «Thursday around 3 PM».
+ */
+function roughly(ms: number, now: number, lang: Lang): string {
+  const d = new Date(Math.round(ms / HOUR) * HOUR)
+  const today = new Date(now)
+  const days = Math.round(
+    (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() -
+      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
+      DAY,
+  )
+  const h = d.getHours()
+  if (lang === 'it') {
+    const day = days <= 0 ? 'oggi' : days === 1 ? 'domani' : WEEKDAYS.it[d.getDay()]
+    const hour = h === 0 ? 'mezzanotte' : h === 1 ? 'l’una' : `le ${h}`
+    return `${day} verso ${hour}`
+  }
+  const day = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : WEEKDAYS.en[d.getDay()]
+  const hour = h === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`
+  return `${day} around ${hour}`
+}
+
 const pct = (n: number) => `${Math.round(n)}%`
 
 const TEXT = {
@@ -63,11 +87,12 @@ const TEXT = {
     now: (p: string) => `usato ${p} in queste 5 ore`,
     week: (p: string, first: boolean) => (first ? `usato ${p} della settimana` : `${p} della settimana`),
     finish: (w: string) => `a questo ritmo finisci verso le ${w}`,
+    weekFinish: (w: string) => `a questo ritmo finisce ${w}`,
     resets: (w: string) => `si ricarica ${w}`,
     over: 'limite finito',
     longChat: 'Questa chat è lunga: aprirne una nuova consuma meno',
     waiting: 'i limiti compaiono dopo la prima risposta',
-    noLimits: 'questo account non mostra limiti d’uso (servono Pro o Max)',
+    noLimits: 'questo account non mostra limiti d’uso (servono Pro, Max o Ultra)',
     toast90: (label: string, w: string) =>
       `Ampolletta · ${label} sei al 90% del limite · si ricarica ${w}`,
     toastOver: (label: string, w: string) =>
@@ -82,7 +107,7 @@ const TEXT = {
     cmdMissing: 'Claude non l’ha ancora comunicato',
     cmdUsed: (p: string) => `usato ${p}`,
     cmdChat: (k: number, p: string) => `Questa chat: ${k} mila token, ${p} della memoria della chat`,
-    cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro o Max.',
+    cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro, Max o Ultra.',
     welcome: 'Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs',
     gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
   },
@@ -90,11 +115,12 @@ const TEXT = {
     now: (p: string) => `used ${p} of these 5 hours`,
     week: (p: string, first: boolean) => (first ? `used ${p} of the week` : `${p} of the week`),
     finish: (w: string) => `at this pace you run out around ${w}`,
+    weekFinish: (w: string) => `at this pace it runs out ${w}`,
     resets: (w: string) => `resets ${w}`,
     over: 'limit reached',
     longChat: 'This chat is long: a new one uses less',
     waiting: 'limits show up after the first reply',
-    noLimits: 'this account shows no usage limits (Pro or Max needed)',
+    noLimits: 'this account shows no usage limits (Pro, Max, or Ultra needed)',
     toast90: (label: string, w: string) =>
       `Ampolletta · ${label} you’re at 90% of the limit · resets ${w}`,
     toastOver: (label: string, w: string) =>
@@ -109,7 +135,7 @@ const TEXT = {
     cmdMissing: 'not reported by Claude yet',
     cmdUsed: (p: string) => `${p} used`,
     cmdChat: (k: number, p: string) => `This chat: ${k}k tokens, ${p} of the chat’s memory`,
-    cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro or Max.',
+    cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro, Max, or Ultra.',
     welcome: 'Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs',
     gift: 'Ampolletta is a gift from GLP Labs · glplabs.eu',
   },
@@ -160,6 +186,51 @@ function forecast(points: Sample[], now: Window, at: number): number | undefined
   if (!rate || rate <= 0) return undefined
   const finish = at + (100 - now.percent) / rate
   return finish < resetAt ? finish : undefined
+}
+
+/**
+ * Previsione della settimana: il ritmo delle ultime 24 ore. Non salta a ogni
+ * messaggio e tiene conto di notti e pause. Serve una lettura di almeno 6 ore
+ * fa; se manca (Ampolletta appena installata o settimana appena ricaricata)
+ * usa la media dall'inizio della settimana, dopo almeno 6 ore.
+ * Dà il momento in cui si arriva al 100%, solo se viene prima della ricarica.
+ */
+function forecastWeek(points: Sample[], week: Window, at: number): number | undefined {
+  if (!week.resetsAt || week.percent >= 100) return undefined
+  const resetAt = Date.parse(week.resetsAt)
+  const first = points.find(s => s.t >= at - DAY)
+  let rate: number | undefined
+  if (first && at - first.t >= 6 * HOUR) {
+    rate = (week.percent - first.p) / (at - first.t)
+  } else {
+    const startedAt = resetAt - 7 * DAY
+    if (at - startedAt >= 6 * HOUR) rate = week.percent / (at - startedAt)
+  }
+  if (!rate || rate <= 0) return undefined
+  const finish = at + (100 - week.percent) / rate
+  return finish < resetAt ? finish : undefined
+}
+
+/**
+ * Aggiunge una lettura ai campioni salvati di un limite. Si tengono fra le
+ * sessioni: il limite è dell'account, non della chat.
+ */
+async function remember(
+  $: EngineInterface,
+  key: string,
+  w: Window,
+  resetsAt: string,
+  at: number,
+  keepFor: number,
+  every: number,
+): Promise<Sample[]> {
+  const saved = (await $.store.get(key)) as Samples | undefined
+  const points =
+    saved && saved.resetsAt === resetsAt ? saved.points.filter(s => s.t >= at - keepFor) : []
+  const last = points[points.length - 1]
+  if (!last || (last.p !== w.percent && at - last.t >= every)) points.push({ t: at, p: w.percent })
+  await $.store.set(key, { resetsAt, points })
+  return points
 }
 
 // ---------------------------------------------------------------------------
@@ -217,18 +288,15 @@ export const register: Register = on => {
     const at = await $.clock.now()
     const r = toReading(e.rateLimits, e.context, at)
 
-    // Campioni del limite di 5 ore, per il ritmo. Si tengono fra le sessioni:
-    // il limite è dell'account, non della chat.
+    // Campioni per il ritmo: 5 ore (ultime 2 ore, ogni cambio) e settimana
+    // (ultime 26 ore, al massimo uno ogni 10 minuti).
     if (r.now?.resetsAt) {
-      const saved = (await $.store.get('samples')) as Samples | undefined
-      const points =
-        saved && saved.resetsAt === r.now.resetsAt
-          ? saved.points.filter(s => s.t >= at - 2 * HOUR)
-          : []
-      const last = points[points.length - 1]
-      if (!last || last.p !== r.now.percent) points.push({ t: at, p: r.now.percent })
-      await $.store.set('samples', { resetsAt: r.now.resetsAt, points })
+      const points = await remember($, 'samples', r.now, r.now.resetsAt, at, 2 * HOUR, 0)
       r.finishAt = forecast(points, r.now, at)
+    }
+    if (r.week?.resetsAt) {
+      const points = await remember($, 'samplesWeek', r.week, r.week.resetsAt, at, 26 * HOUR, 10 * 60_000)
+      r.weekFinishAt = forecastWeek(points, r.week, at)
     }
 
     await update($, reading, () => r)
@@ -261,15 +329,25 @@ export const register: Register = on => {
     const usage = await $.session.usage()
     const at = await $.clock.now()
     if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}\n\n${t.gift}` }
-    const line = (label: string, l?: SessionRateLimit) => {
+    const r = await read($, reading)
+    const line = (label: string, l?: SessionRateLimit, finish?: string) => {
       if (!l) return `· ${label}: ${t.cmdMissing}`
+      const ahead = finish && l.percentUsed >= WARN_AT && l.percentUsed < 100 ? ` · ${finish}` : ''
       const reset = l.resetsAt ? ` · ${t.resets(when(Date.parse(l.resetsAt), at, lang))}` : ''
-      return `· ${label}: ${t.cmdUsed(pct(l.percentUsed))}${reset}`
+      return `· ${label}: ${t.cmdUsed(pct(l.percentUsed))}${ahead}${reset}`
     }
     const rows = [
       t.cmdTitle,
-      line(t.cmdNow, usage.rateLimits.find(l => l.kind === 'five_hour')),
-      line(t.cmdWeek, usage.rateLimits.find(l => l.kind === 'seven_day')),
+      line(
+        t.cmdNow,
+        usage.rateLimits.find(l => l.kind === 'five_hour'),
+        r?.finishAt ? t.finish(clock(r.finishAt, lang)) : undefined,
+      ),
+      line(
+        t.cmdWeek,
+        usage.rateLimits.find(l => l.kind === 'seven_day'),
+        r?.weekFinishAt ? t.weekFinish(roughly(r.weekFinishAt, at, lang)) : undefined,
+      ),
       ...usage.rateLimits
         .filter(l => l.kind !== 'five_hour' && l.kind !== 'seven_day')
         .map(l => line(t.cmdOther(l.kind), l)),
@@ -302,12 +380,20 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const parts: string[] = []
     let isWarm = false
+    // Due previsioni insieme allungano troppo la riga: resta la più vicina.
+    // Il dettaglio di tutte e due è in /ampolletta.
+    let nowFinish = r.now && r.now.percent >= WARN_AT ? r.finishAt : undefined
+    let weekFinish = r.week && r.week.percent >= WARN_AT ? r.weekFinishAt : undefined
+    if (nowFinish && weekFinish) {
+      if (weekFinish < nowFinish) nowFinish = undefined
+      else weekFinish = undefined
+    }
     if (r.now) {
       parts.push(t.now(pct(r.now.percent)))
       if (r.now.percent >= WARN_AT) {
         isWarm = true
         if (r.now.percent >= 100) parts.push(t.over)
-        else if (r.finishAt) parts.push(t.finish(clock(r.finishAt, lang)))
+        else if (nowFinish) parts.push(t.finish(clock(nowFinish, lang)))
         if (r.now.resetsAt) parts.push(t.resets(when(Date.parse(r.now.resetsAt), now, lang)))
       }
     }
@@ -316,6 +402,7 @@ export const register: Register = on => {
       if (r.week.percent >= WARN_AT) {
         isWarm = true
         if (r.week.percent >= 100) parts.push(t.over)
+        else if (weekFinish) parts.push(t.weekFinish(roughly(weekFinish, now, lang)))
         if (r.week.resetsAt) parts.push(t.resets(when(Date.parse(r.week.resetsAt), now, lang)))
       }
     }

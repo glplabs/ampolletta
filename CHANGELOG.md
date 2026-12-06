@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — December 6, 2026
+
+- Forecast for the weekly limit too: above 70%, the line says when the week runs out at your pace, if that comes before the reset: `Claude · used 12% of these 5 hours · 78% of the week · at this pace it runs out Thursday around 3 PM · resets Saturday at 9:00 AM`. The pace is the one of the last 24 hours, so the forecast doesn't jump at every message; right after installing, or early in the week, it uses the average since the week started. If both forecasts apply, the line keeps the sooner one; `/ampolletta` shows both.
+- Claude Ultra: texts now say "Pro, Max, or Ultra". Ultra has no 5-hour limit: the line shows the weekly one only (`Claude · used 12% of the week`).
+- Tests: 13 automatic tests pass (the 10 from 0.1.1 plus the weekly forecast in Italian and English, at the 24-hour pace and at the weekly average, and two forecasts together). `claude plugin validate` passes.
+
 ## 0.1.1 — November 30, 2026
 
 - The line now says what the percentages mean: `Claude · used 32% of these 5 hours · 18% of the week` (it used to read `now 32% · week 18%`, which didn't say whether it was used or left). With only the weekly limit: `Claude · used 12% of the week`. The numbers are the same ones Claude shows in Settings › Usage.
@@ -14,6 +20,12 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.2 — 6 dicembre 2026
+
+- Previsione anche per il limite della settimana: sopra il 70% la riga dice quando finisce la settimana a questo ritmo, se succede prima della ricarica: `Claude · usato 12% in queste 5 ore · 78% della settimana · a questo ritmo finisce giovedì verso le 15 · si ricarica sabato alle 9:00`. Il ritmo è quello delle ultime 24 ore, così la previsione non salta a ogni messaggio; appena installata, o all'inizio della settimana, usa la media dall'inizio della settimana. Se servono tutte e due le previsioni, la riga tiene la più vicina; `/ampolletta` le mostra tutte e due.
+- Claude Ultra: i testi dicono «Pro, Max o Ultra». Ultra non ha il limite di 5 ore: la riga mostra solo quello della settimana (`Claude · usato 12% della settimana`).
+- Prove: 13 prove automatiche passate (le 10 della 0.1.1, più la previsione della settimana in italiano e in inglese, col ritmo delle 24 ore e con la media della settimana, e due previsioni insieme). `claude plugin validate` passato.
 
 ### 0.1.1 — 30 novembre 2026
 

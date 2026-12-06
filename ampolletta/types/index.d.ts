@@ -12,6 +12,8 @@ export type Reading = {
   at: number
   /** Previsione di fine del limite di 5 ore, in millisecondi; assente se non serve. */
   finishAt?: number
+  /** Previsione di fine del limite di 7 giorni, in millisecondi; assente se non serve. */
+  weekFinishAt?: number
 }
 
 export type Lang = 'it' | 'en'
