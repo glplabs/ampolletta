@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — December 6, 2026
+
+- Automatic updates with one command: type `/ampolletta auto` (`/ampolletta automatico` in Italian) once. Claude Code keeps automatic updates off for marketplaces that aren't Anthropic's and only the user can turn them on; the command flips the same switch as `/plugin` › Marketplaces. From then on new versions arrive by themselves in the chats you open next.
+- `/ampolletta` shows the version running in the chat and whether automatic updates are on.
+- The line tells you when a new version is out (and automatic updates are off), and when a chat still runs an older version than the one installed: `Ampolletta · this chat runs 0.1.3, 0.1.4 is installed: type /reload-plugins`.
+- Once a day Ampolletta reads the latest version number from GitHub. It sends nothing about you; `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns the check off.
+- Tests: 21 automatic tests pass (the 13 from 0.1.2 plus 8 on versions and automatic updates: new version, a chat left behind, the command turning updates on without touching anything else in the file, updates already on, turned off in settings, not installed from the marketplace, English, test versions). Also tried in the real Claude Code engine with a separate configuration. `claude plugin validate` passes.
+
 ## 0.1.2 — December 6, 2026
 
 - Forecast for the weekly limit too: above 70%, the line says when the week runs out at your pace, if that comes before the reset: `Claude · used 12% of these 5 hours · 78% of the week · at this pace it runs out Thursday around 3 PM · resets Saturday at 9:00 AM`. The pace is the one of the last 24 hours, so the forecast doesn't jump at every message; right after installing, or early in the week, it uses the average since the week started. If both forecasts apply, the line keeps the sooner one; `/ampolletta` shows both.
@@ -20,6 +28,14 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.3 — 6 dicembre 2026
+
+- Aggiornamento automatico con un comando: scrivi una volta `/ampolletta automatico`. Per i marketplace che non sono di Anthropic Claude Code tiene spento l'aggiornamento automatico e solo l'utente può accenderlo; il comando fa la stessa cosa dell'interruttore di `/plugin` › Marketplaces. Da lì le versioni nuove arrivano da sole nelle chat che apri dopo.
+- `/ampolletta` dice la versione che gira nella chat e se l'aggiornamento automatico è acceso.
+- La riga avvisa quando esce una versione nuova (con l'aggiornamento automatico spento) e quando una chat usa ancora una versione più vecchia di quella installata: `Ampolletta · questa chat usa la 0.1.3, è installata la 0.1.4: scrivi /reload-plugins`.
+- Una volta al giorno Ampolletta legge su GitHub il numero dell'ultima versione. Non manda niente di tuo; `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` spegne il controllo.
+- Prove: 21 prove automatiche passate (le 13 della 0.1.2 più 8 su versioni e aggiornamenti: versione nuova, chat rimasta indietro, il comando che accende l'aggiornamento senza toccare il resto del file, già acceso, spento nelle impostazioni, non installata dal marketplace, inglese, versioni di prova). Provata anche nel motore vero di Claude Code con una configurazione separata. `claude plugin validate` passato.
 
 ### 0.1.2 — 6 dicembre 2026
 

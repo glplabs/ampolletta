@@ -1,15 +1,17 @@
 // Ampolletta · i limiti di Claude sempre in vista.
 // Una riga sopra la casella dove si scrive, due avvisi brevi (90% e limite finito)
-// e un consiglio quando la chat è lunga. Niente esce dal Mac: legge solo i numeri
-// che Claude Code ha già (gli stessi della riga di stato).
+// e un consiglio quando la chat è lunga. Legge solo i numeri che Claude Code ha già
+// (gli stessi della riga di stato). L'unica cosa che va in rete: una volta al giorno
+// legge su GitHub il numero dell'ultima versione, senza mandare niente.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionRateLimit, SessionContextUsage } from 'claude-code'
 
-import type { Lang, Reading, Window } from '../types'
+import type { Lang, Reading, Versions, Window } from '../types'
 
 const reading = atom({ plugin: 'ampolletta', key: 'reading' } as const, null)
 const language = atom({ plugin: 'ampolletta', key: 'lang' } as const, 'en')
 const hasTurn = atom({ plugin: 'ampolletta', key: 'hasTurn' } as const, false)
+const versions = atom({ plugin: 'ampolletta', key: 'versions' } as const, {} as Versions)
 
 /** Sopra questa soglia la riga diventa arancione e mostra la previsione. */
 const WARN_AT = 70
@@ -110,6 +112,26 @@ const TEXT = {
     cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro, Max o Ultra.',
     welcome: 'Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs',
     gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
+    stale: (mine: string, inst: string) =>
+      `Ampolletta · questa chat usa la ${mine}, è installata la ${inst}: scrivi /reload-plugins`,
+    newer: (v: string) => `Ampolletta · è uscita la ${v}: /plugin › Ampolletta › Aggiorna`,
+    newerAuto: (v: string) => `Ampolletta · è uscita la ${v}: scrivi /ampolletta automatico e si aggiorna da sola`,
+    cmdVersion: (v: string) => `Versione ${v}`,
+    cmdAuto: {
+      on: 'Aggiornamento automatico: acceso',
+      off: 'Aggiornamento automatico: spento · scrivi /ampolletta automatico per accenderlo',
+      'settings-off': 'Aggiornamento automatico: spento nelle impostazioni di Claude Code',
+      missing: '',
+    },
+    autoDone:
+      'Aggiornamento automatico acceso: da ora Ampolletta si aggiorna da sola. La versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
+    autoAlready: 'L’aggiornamento automatico di Ampolletta è già acceso.',
+    autoSettingsOff:
+      'L’aggiornamento automatico è spento nelle impostazioni di Claude Code (extraKnownMarketplaces › ampolletta › autoUpdate): va acceso lì.',
+    autoMissing:
+      'Questa Ampolletta non è stata installata dal marketplace «ampolletta»: l’aggiornamento automatico non si accende da qui.',
+    autoError:
+      'Non è stato possibile accendere l’aggiornamento automatico. Si può aggiornare a mano: /plugin › Ampolletta › Aggiorna.',
   },
   en: {
     now: (p: string) => `used ${p} of these 5 hours`,
@@ -138,6 +160,26 @@ const TEXT = {
     cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro, Max, or Ultra.',
     welcome: 'Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs',
     gift: 'Ampolletta is a gift from GLP Labs · glplabs.eu',
+    stale: (mine: string, inst: string) =>
+      `Ampolletta · this chat runs ${mine}, ${inst} is installed: type /reload-plugins`,
+    newer: (v: string) => `Ampolletta · ${v} is out: /plugin › Ampolletta › Update`,
+    newerAuto: (v: string) => `Ampolletta · ${v} is out: type /ampolletta auto and it updates by itself`,
+    cmdVersion: (v: string) => `Version ${v}`,
+    cmdAuto: {
+      on: 'Automatic updates: on',
+      off: 'Automatic updates: off · type /ampolletta auto to turn them on',
+      'settings-off': 'Automatic updates: off in the Claude Code settings',
+      missing: '',
+    },
+    autoDone:
+      'Automatic updates are on: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
+    autoAlready: 'Automatic updates for Ampolletta are already on.',
+    autoSettingsOff:
+      'Automatic updates are off in the Claude Code settings (extraKnownMarketplaces › ampolletta › autoUpdate): turn them on there.',
+    autoMissing:
+      'This Ampolletta was not installed from the “ampolletta” marketplace, so automatic updates can’t be turned on from here.',
+    autoError:
+      'Automatic updates could not be turned on. You can update by hand: /plugin › Ampolletta › Update.',
   },
 } as const
 
@@ -258,6 +300,134 @@ async function detectLang($: EngineInterface): Promise<Lang> {
 }
 
 // ---------------------------------------------------------------------------
+// Aggiornamenti: quale versione gira in questa chat, quale è installata e quale è
+// l'ultima su GitHub, e se l'aggiornamento automatico è acceso. Per i marketplace
+// che non sono di Anthropic è spento in partenza e lo accende solo l'utente
+// (https://code.claude.com/docs/en/plugins/host-marketplace.md): «/ampolletta
+// automatico» lo accende come l'interruttore di /plugin › Marketplaces, cioè
+// scrivendo autoUpdate nella voce di Ampolletta di known_marketplaces.json.
+
+const LATEST_URL = 'https://raw.githubusercontent.com/glplabs/ampolletta/main/ampolletta/.claude-plugin/plugin.json'
+const MARKETPLACE = 'ampolletta'
+const PLUGIN_ID = `ampolletta@${MARKETPLACE}`
+const LOOK_EVERY = 10 * 60_000
+
+/** true se la versione a (come 0.1.3) è più nuova della b; 0.1.3-prova.1 viene prima di 0.1.3. */
+function isNewer(a?: string, b?: string): boolean {
+  if (!a || !b) return false
+  const [mainA, preA] = a.split('-', 2)
+  const [mainB, preB] = b.split('-', 2)
+  const x = (mainA ?? '').split('.').map(n => parseInt(n, 10) || 0)
+  const y = (mainB ?? '').split('.').map(n => parseInt(n, 10) || 0)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d) return d > 0
+  }
+  if (preA === preB) return false
+  if (!preA) return true
+  if (!preB) return false
+  return preA.localeCompare(preB, 'en', { numeric: true }) > 0
+}
+
+async function readJson($: EngineInterface, path: string): Promise<any> {
+  try {
+    return JSON.parse(await $.fs.read(path))
+  } catch {
+    return undefined
+  }
+}
+
+async function pluginsDir($: EngineInterface): Promise<string | undefined> {
+  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const config = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? (home ? `${home}/.claude` : undefined)
+  return config ? `${config}/plugins` : undefined
+}
+
+async function versionInstalled($: EngineInterface): Promise<string | undefined> {
+  const dir = await pluginsDir($)
+  if (!dir) return undefined
+  const list = (await readJson($, `${dir}/installed_plugins.json`))?.plugins?.[PLUGIN_ID]
+  if (!Array.isArray(list)) return undefined
+  return (list.find(x => x?.scope === 'user') ?? list[0])?.version
+}
+
+/** Una volta al giorno, per tutte le chat insieme: il numero dell'ultima versione su GitHub. */
+async function versionLatest($: EngineInterface, at: number): Promise<string | undefined> {
+  const last = (await $.store.get('latestCheck')) as { t: number; v?: string } | undefined
+  if (last && at - last.t < DAY) return last.v
+  if (await $.env.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC')) return last?.v
+  await $.store.set('latestCheck', { t: at, v: last?.v }) // le altre chat aperte non ripetono il controllo
+  let v = last?.v
+  try {
+    const r = await $.http.fetch(LATEST_URL, { timeoutMs: 10_000 })
+    const found = r.ok ? JSON.parse(r.text)?.version : undefined
+    if (typeof found === 'string') v = found
+  } catch {
+    // niente rete: si riprova domani
+  }
+  await $.store.set('latestCheck', { t: at, v })
+  return v
+}
+
+type Auto = 'on' | 'off' | 'settings-off' | 'missing'
+
+/**
+ * L'aggiornamento automatico di Ampolletta: vale prima la voce nelle impostazioni
+ * (extraKnownMarketplaces), poi known_marketplaces.json, poi spento.
+ */
+async function autoUpdate($: EngineInterface): Promise<Auto> {
+  const known = (await $.settings.read({ key: 'extraKnownMarketplaces' })) as
+    | Record<string, { autoUpdate?: boolean } | undefined>
+    | undefined
+  const fromSettings = known?.[MARKETPLACE]?.autoUpdate
+  if (fromSettings === true) return 'on'
+  if (fromSettings === false) return 'settings-off'
+  const dir = await pluginsDir($)
+  const entry = dir ? (await readJson($, `${dir}/known_marketplaces.json`))?.[MARKETPLACE] : undefined
+  if (!entry) return 'missing'
+  return entry.autoUpdate === true ? 'on' : 'off'
+}
+
+/** /ampolletta automatico: accende l'aggiornamento automatico, come l'interruttore di /plugin. */
+async function turnOnAutoUpdate($: EngineInterface): Promise<Auto | 'already' | 'error'> {
+  const state = await autoUpdate($)
+  if (state === 'on') return 'already'
+  if (state !== 'off') return state
+  const path = `${await pluginsDir($)}/known_marketplaces.json`
+  try {
+    const known = JSON.parse(await $.fs.read(path))
+    if (!known?.[MARKETPLACE]) return 'missing'
+    known[MARKETPLACE].autoUpdate = true
+    await $.fs.write(path, `${JSON.stringify(known, null, 2)}\n`)
+    return (await autoUpdate($)) === 'on' ? 'on' : 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+/** offline: solo i file sul computer, senza rete (per /ampolletta, che deve rispondere subito). */
+async function lookForUpdates($: EngineInterface, offline = false): Promise<void> {
+  const at = await $.clock.now()
+  const mine = (await readJson($, `${$.plugin.root}/.claude-plugin/plugin.json`))?.version
+  const installed = await versionInstalled($)
+  const latest = offline
+    ? (await read($, versions)).latest
+    : await versionLatest($, at)
+  const auto = await autoUpdate($).catch(() => undefined)
+  await update($, versions, () => ({ mine, installed, latest, auto }))
+}
+
+/** La riga sugli aggiornamenti, se serve: prima la chat rimasta indietro, poi la versione nuova. */
+function updateNote(v: Versions, lang: Lang): string | undefined {
+  const t = TEXT[lang]
+  if (v.mine && isNewer(v.installed, v.mine)) return t.stale(v.mine, v.installed!)
+  const here = v.installed ?? v.mine
+  // con l'aggiornamento automatico acceso arriva da sola: niente da dire
+  if (v.auto === 'on' || !here || !isNewer(v.latest, here)) return undefined
+  return v.auto === 'off' ? t.newerAuto(v.latest!) : t.newer(v.latest!)
+}
+
+// ---------------------------------------------------------------------------
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -265,7 +435,11 @@ export const register: Register = on => {
     await update($, language, () => 'en')
     const lang = await detectLang($)
     await update($, language, () => lang)
-    await $.command.register({ name: 'ampolletta', description: TEXT[lang].cmdDescription })
+    await $.command.register({
+      name: 'ampolletta',
+      description: TEXT[lang].cmdDescription,
+      argumentHint: lang === 'it' ? '[automatico]' : '[auto]',
+    })
     // Benvenuto: una volta sola, alla prima sessione dopo l'installazione.
     if ((await $.store.get('welcomed')) !== true) {
       await $.store.set('welcomed', true)
@@ -276,6 +450,10 @@ export const register: Register = on => {
     if (usage.rateLimits.length > 0) {
       await update($, reading, () => toReading(usage.rateLimits, usage.context, at))
     }
+    // Aggiornamenti: subito dopo l'avvio, poi ogni 10 minuti (la rete una volta al giorno).
+    const look = () => void lookForUpdates($).catch(() => undefined)
+    $.clock.after(3_000, look)
+    $.clock.every(LOOK_EVERY, look)
     return result
   })
 
@@ -323,12 +501,34 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'ampolletta' }, async $ => {
+  on('command.run', { command: 'ampolletta' }, async ($, e) => {
     const lang = await read($, language)
     const t = TEXT[lang]
+    const arg = (e.args ?? '').trim().toLowerCase()
+    if (['automatico', 'auto', 'autoupdate', 'automatic'].includes(arg)) {
+      const done = await turnOnAutoUpdate($)
+      await lookForUpdates($, true).catch(() => undefined)
+      const text =
+        done === 'on' ? t.autoDone
+        : done === 'already' ? t.autoAlready
+        : done === 'settings-off' ? t.autoSettingsOff
+        : done === 'missing' ? t.autoMissing
+        : t.autoError
+      return { text }
+    }
+    await lookForUpdates($, true).catch(() => undefined)
+    const v = await read($, versions)
+    const note = updateNote(v, lang)
+    const autoLine = v.auto ? t.cmdAuto[v.auto] : ''
+    const footer = [
+      ...(note ? [note] : []),
+      ...(v.mine ? [t.cmdVersion(v.mine)] : []),
+      ...(autoLine ? [autoLine] : []),
+      t.gift,
+    ].join('\n')
     const usage = await $.session.usage()
     const at = await $.clock.now()
-    if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}\n\n${t.gift}` }
+    if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}\n\n${footer}` }
     const r = await read($, reading)
     const line = (label: string, l?: SessionRateLimit, finish?: string) => {
       if (!l) return `· ${label}: ${t.cmdMissing}`
@@ -355,7 +555,7 @@ export const register: Register = on => {
     if (usage.context.tokens !== undefined) {
       rows.push(`· ${t.cmdChat(Math.round(usage.context.tokens / 1000), pct(usage.context.percent ?? 0))}`)
     }
-    rows.push('', t.gift)
+    rows.push('', footer)
     return { text: rows.join('\n') }
   })
 
@@ -368,11 +568,17 @@ export const register: Register = on => {
 
     if (!r || (!r.now && !r.week)) {
       const turned = await read($, hasTurn)
+      const note = updateNote(await read($, versions), lang)
       return (
-        <Box>
+        <Box flexDirection="column">
           <Text dimColor wrap="truncate-end">
             Ampolletta · {turned ? t.noLimits : t.waiting}
           </Text>
+          {note ? (
+            <Text color="text-warning" wrap="truncate-end">
+              {note}
+            </Text>
+          ) : null}
         </Box>
       )
     }
@@ -409,6 +615,7 @@ export const register: Register = on => {
 
     const isLong =
       (r.contextTokens ?? 0) >= LONG_CHAT_TOKENS || (r.contextPercent ?? 0) >= LONG_CHAT_PERCENT
+    const note = updateNote(await read($, versions), lang)
 
     return (
       <Box flexDirection="column">
@@ -424,6 +631,11 @@ export const register: Register = on => {
         {isLong ? (
           <Text dimColor wrap="truncate-end">
             {t.longChat}
+          </Text>
+        ) : null}
+        {note ? (
+          <Text color="text-warning" wrap="truncate-end">
+            {note}
           </Text>
         ) : null}
       </Box>
