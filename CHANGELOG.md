@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 — December 7, 2026
+
+- Fix: the daily check of the latest version no longer passes a time limit option that Claude Code 2.1.332 and earlier don't know. With those versions `claude plugin validate` gave a warning and the check might not run; now it works the same in every version.
+- Tests: the 21 automatic tests pass. `claude plugin validate` passes with no warnings in Claude Code 2.1.332 and 2.1.335.
+
 ## 0.1.3 — December 6, 2026
 
 - Automatic updates with one command: type `/ampolletta auto` (`/ampolletta automatico` in Italian) once. Claude Code keeps automatic updates off for marketplaces that aren't Anthropic's and only the user can turn them on; the command flips the same switch as `/plugin` › Marketplaces. From then on new versions arrive by themselves in the chats you open next.
@@ -28,6 +33,11 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.4 — 7 dicembre 2026
+
+- Correzione: il controllo quotidiano dell'ultima versione non passa più un'opzione sul tempo massimo che Claude Code 2.1.332 e precedenti non conoscono. Con quelle versioni `claude plugin validate` dava un avviso e il controllo poteva non partire; ora funziona allo stesso modo in tutte le versioni.
+- Prove: le 21 prove automatiche passate. `claude plugin validate` passato senza avvisi con Claude Code 2.1.332 e 2.1.335.
 
 ### 0.1.3 — 6 dicembre 2026
 

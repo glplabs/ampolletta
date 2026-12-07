@@ -359,7 +359,7 @@ async function versionLatest($: EngineInterface, at: number): Promise<string | u
   await $.store.set('latestCheck', { t: at, v: last?.v }) // le altre chat aperte non ripetono il controllo
   let v = last?.v
   try {
-    const r = await $.http.fetch(LATEST_URL, { timeoutMs: 10_000 })
+    const r = await $.http.fetch(LATEST_URL)
     const found = r.ok ? JSON.parse(r.text)?.version : undefined
     if (typeof found === 'string') v = found
   } catch {
