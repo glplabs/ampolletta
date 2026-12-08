@@ -35,6 +35,9 @@ type Env = {
   fetches: number
   writes: { path: string; text: string }[]
   commands: string[][]
+  toasts: number
+  /** i giri ogni 10 minuti in attesa: uno per ogni timer acceso */
+  ticks: (() => void)[]
 }
 
 function newEnv(over: Partial<Env>): Env {
@@ -47,6 +50,8 @@ function newEnv(over: Partial<Env>): Env {
     fetches: 0,
     writes: [],
     commands: [],
+    toasts: 0,
+    ticks: [],
     ...over,
   }
 }
@@ -55,7 +60,7 @@ function engine(on: On, macLang: 'it-IT' | 'en-US', env: Env) {
   const store = new Map<string, unknown>()
   on('clock.now', () => ({ value: env.now }))
   on('clock.after', () => ({ value: undefined })) // il controllo parte subito
-  on('clock.every', () => new Promise(() => undefined)) // il giro ogni 10 minuti non serve qui
+  on('clock.every', () => new Promise(r => env.ticks.push(() => r({ value: undefined })))) // parte con tick()
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
   on('store.set', (_, e) => (store.set(e.key, e.value), { value: undefined }))
   on('env.get', (_, e) => ({ value: ({ HOME: '/Users/prova' } as Record<string, string>)[e.name] }))
@@ -100,7 +105,7 @@ function engine(on: On, macLang: 'it-IT' | 'en-US', env: Env) {
       value: { exitCode: 0, stdout: `(\n    "${macLang}"\n)\n`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
     }
   })
-  on('ui.toast', () => ({ value: undefined }))
+  on('ui.toast', () => (env.toasts++, { value: undefined }))
   on('session.usage', () => ({ value: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
@@ -123,6 +128,13 @@ async function start($: any) {
   await settle()
 }
 
+// passano 10 minuti: parte il giro di ogni timer acceso
+async function tick(env: Env) {
+  const now = env.ticks.splice(0)
+  now.forEach(go => go())
+  await settle()
+}
+
 async function cmd($: any, args = ''): Promise<string> {
   return ((await $.command.run({ command: 'ampolletta', args } as any)) as any).text
 }
@@ -136,12 +148,28 @@ test('IT: versione nuova, aggiornamento spento → suggerisce /ampolletta automa
   // nessun comando dell'app: solo la lingua del Mac
   expect(env.commands.every(c => c[0] === '/usr/bin/defaults')).toBe(true)
 
-  env.now = T0 + 5 * HOUR // un'altra chat lo stesso giorno non ricontrolla
-  await start($)
+  env.now = T0 + 5 * HOUR // lo stesso giorno non ricontrolla
+  await tick(env)
   expect(env.fetches).toBe(1)
   env.now = T0 + 25 * HOUR // il giorno dopo sì
-  await start($)
+  await tick(env)
   expect(env.fetches).toBe(2)
+})
+
+test('avvio doppio (Claude Code 2.1.334 e dopo): il lavoro dell’avvio si fa una volta sola', async ($, on) => {
+  const env = newEnv({ latest: '0.1.4' })
+  engine(on, 'it-IT', env)
+  await Promise.all([
+    $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true }),
+    $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true }),
+  ])
+  await settle()
+  await start($) // e una terza volta, dopo
+  expect(env.fetches).toBe(1) // GitHub letto una volta
+  expect(env.toasts).toBe(1) // benvenuto una volta
+  expect(env.ticks.length).toBe(1) // un solo giro ogni 10 minuti
+  expect(await note($)).toBe('Ampolletta · è uscita la 0.1.4: scrivi /ampolletta automatico e si aggiorna da sola')
+  expect(await cmd($)).toContain('Versione 0.1.3')
 })
 
 test('IT: /ampolletta automatico accende l’aggiornamento come /plugin › Marketplaces', async ($, on) => {
@@ -240,6 +268,6 @@ test('versioni di prova: 0.1.3-prova.2 dopo la prova.1, e la 0.1.3 vera dopo tut
   env.mine = '0.1.3-prova.2'
   env.latest = '0.1.3'
   env.now = T0 + 25 * HOUR
-  await start($)
+  await tick(env)
   expect(await note($)).toBe('Ampolletta · è uscita la 0.1.3: scrivi /ampolletta automatico e si aggiorna da sola')
 })

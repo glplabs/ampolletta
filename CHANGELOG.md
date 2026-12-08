@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 — December 8, 2026
+
+- Since Claude Code 2.1.334 a plugin can be told twice that a session started. Ampolletta now does its start-up work once per session anyway: one welcome line, one look at GitHub, one check every 10 minutes.
+- Checked against the Claude Code news of December 2026, nothing else changes. The long-chat tip stays the same with the new way Claude Code 2.1.336 counts the chat's size (on the auto-compact limit instead of the whole window): it still appears from 150,000 tokens, or earlier when the chat fills 60% of its memory. `/ampolletta` is a command of the plugin, not a skill, so it always answers in the chat. Installing from the app and updating don't change.
+- Tests: 22 automatic tests pass (the 21 from 0.1.4 plus one on a double start). `claude plugin validate` passes with no warnings in Claude Code 2.1.332 and 2.1.335.
+
 ## 0.1.4 — December 7, 2026
 
 - Fix: the daily check of the latest version no longer passes a time limit option that Claude Code 2.1.332 and earlier don't know. With those versions `claude plugin validate` gave a warning and the check might not run; now it works the same in every version.
@@ -33,6 +39,12 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.5 — 8 dicembre 2026
+
+- Da Claude Code 2.1.334 un plugin può ricevere due volte l'avviso che la sessione è partita. Ora Ampolletta fa comunque il lavoro dell'avvio una volta sola: un solo benvenuto, una sola lettura da GitHub, un solo controllo ogni 10 minuti.
+- Controllata con le novità di Claude Code di dicembre 2026; non cambia altro. Il consiglio sulla chat lunga resta giusto anche col nuovo modo in cui Claude Code 2.1.336 conta la grandezza della chat (sul limite dell'auto-compattazione invece che su tutta la finestra): compare sempre da 150.000 token, o prima se la chat riempie il 60% della sua memoria. `/ampolletta` è un comando del plugin, non una skill, quindi risponde sempre nella chat. Installazione dall'app e aggiornamenti non cambiano.
+- Prove: 22 prove automatiche passate (le 21 della 0.1.4 più una sull'avvio doppio). `claude plugin validate` passato senza avvisi con Claude Code 2.1.332 e 2.1.335.
 
 ### 0.1.4 — 7 dicembre 2026
 

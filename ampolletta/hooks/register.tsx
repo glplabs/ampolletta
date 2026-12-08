@@ -430,6 +430,10 @@ function updateNote(v: Versions, lang: Lang): string | undefined {
 // ---------------------------------------------------------------------------
 
 export const register: Register = on => {
+  // Da Claude Code 2.1.334 session.start può arrivare due volte: il lavoro dell'avvio
+  // (benvenuto, prima lettura, controllo degli aggiornamenti) si fa una volta sola.
+  let started = false
+
   on('session.start', async ($, e, next) => {
     const result = await next(e)
     await update($, language, () => 'en')
@@ -440,6 +444,8 @@ export const register: Register = on => {
       description: TEXT[lang].cmdDescription,
       argumentHint: lang === 'it' ? '[automatico]' : '[auto]',
     })
+    if (started) return result
+    started = true
     // Benvenuto: una volta sola, alla prima sessione dopo l'installazione.
     if ((await $.store.get('welcomed')) !== true) {
       await $.store.set('welcomed', true)
