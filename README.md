@@ -15,7 +15,7 @@ Claude · used 32% of these 5 hours · 18% of the week
 - The weekly limit gets its own forecast too, at the pace of the last 24 hours: `78% of the week · at this pace it runs out Thursday around 3 PM · resets Saturday at 9:00 AM`. If both forecasts apply, the line keeps the sooner one.
 - A short notice appears only twice: at 90% and when a limit is reached, with the reset time.
 - When a chat gets long, a second line suggests starting a new one: long chats use up the limits faster.
-- `/ampolletta` shows every limit in detail, the version running in this chat and whether automatic updates are on.
+- `/ampolletta` says first whether all is well or what to do, then shows every limit in detail, explains what the numbers mean, says whether automatic updates are on and ends with the version running in this chat (`Version 0.1.6`).
 
 The name comes from the *ampolletta*, the half-hour sandglass sailors turned at every watch.
 
@@ -23,8 +23,29 @@ The name comes from the *ampolletta*, the half-hour sandglass sailors turned at 
 
 1. **Plan your afternoon.** You start a long task at 2 PM. The line reads `Claude · used 78% of these 5 hours · at this pace you run out around 3:28 PM · resets at 6:00 PM`: you know to finish the important part first, or wait for the reset.
 2. **No surprises at the limit.** At 90% a short notice tells you, once, when the limit resets; when it runs out, another one tells you when you can start again.
-3. **Make the limits last.** After hours in the same chat, a second line says `This chat is long: a new one uses less`. Opening a new session for the next task makes every message cheaper.
+3. **Make the limits last.** After hours in the same chat, a second line says `This chat is long and uses up the limits faster: open a new one for your next task`. Opening a new session for the next task makes every message cheaper.
 4. **Check the details.** Type `/ampolletta` to see both limits, their reset times and how big the current chat is.
+
+## What to do when…
+
+- **The line is grey:** all good, nothing to do. `/ampolletta` says *All good: you still have room*.
+- **The line turns orange (70% or more):** a limit is getting close. Do the important things first; if the line says when you'll run out, that's the time to plan around. Or wait: at the time shown after *resets* the limit starts again from zero.
+- **A notice says you've used 90%:** same as above, with less room left.
+- **It says *limit reached*:** Claude won't take new requests until the time shown after *resets*. Nothing is lost: when the limit resets, carry on where you left off.
+- **It says *This chat is long*:** finish what you're doing, then open a new chat for the next task. A long chat makes Claude re-read everything at every message, which uses the limits faster.
+- **It says a new version is out, or *type /reload-plugins*:** type exactly what the line says. Ampolletta keeps working in the meantime.
+
+## Words you'll see
+
+- **5-hour limit**: how much you can use Claude in a 5-hour stretch. It starts again from zero by itself at the time shown.
+- **7-day limit (week)**: how much you can use Claude in a week, across all your chats. It also resets by itself.
+- **Resets**: the moment a limit starts again from zero.
+- **Plan (Pro, Max, Ultra)**: the paid Claude subscriptions. Only these report usage limits, so only with these Ampolletta has numbers to show.
+- **Token**: a small piece of text, roughly part of a word. Claude counts everything it reads and writes in tokens.
+- **What Claude can keep in mind (context)**: how much of the chat Claude can hold at once. When it fills up, the chat gets slow and costly: time for a new one.
+- **Plugin**: an add-on for Claude Code. Ampolletta is one.
+- **Marketplace**: the list a plugin is installed from. Ampolletta's is `glplabs/ampolletta` on GitHub.
+- **`/reload-plugins`**: makes an open chat use the newest installed plugins, without reopening the app.
 
 ## Requirements
 
@@ -73,7 +94,30 @@ Ampolletta è un plugin gratuito di GLP Labs per Claude Code (scheda Code dell'a
 
 **Installare dall'app Claude, senza Terminale:** **Plugin** (nella barra a sinistra) › **Aggiungi** › **Aggiungi marketplace** › **Aggiungi da un repository** › scrivi `glplabs/ampolletta` › accanto ad Ampolletta **Aggiungi a questo computer** › **Continua**. L'avviso che «potrebbe eseguire codice» compare per tutti i plugin di questo tipo: Ampolletta legge solo la lingua del computer e non manda niente di tuo. Poi apri una sessione nuova. Per toglierla: Plugin › Ampolletta › ⋯.
 
-**Aggiornamenti:** per i plugin che non vengono da Anthropic, Claude Code tiene spento l'aggiornamento automatico e solo tu puoi accenderlo. Scrivi una volta `/ampolletta automatico`: da lì le versioni nuove arrivano da sole nelle chat che apri dopo. Una chat già aperta tiene la sua versione, che continua a funzionare; per passare subito alla nuova scrivi lì `/reload-plugins`. La riga avvisa quando esce una versione nuova e quando una chat è rimasta indietro; `/ampolletta` dice la versione e se l'aggiornamento automatico è acceso. A mano, dall'app: Plugin › Aggiungi › Gestisci marketplace › ⋯ accanto ad ampolletta › Verifica aggiornamenti, poi Plugin › Ampolletta › Aggiorna (serve una volta a chi ha la 0.1.2 o prima, per avere la 0.1.3).
+**Cosa fare quando…**
+
+- **La riga è grigia:** tutto a posto, non devi fare niente. `/ampolletta` scrive *Tutto a posto: hai ancora margine*.
+- **La riga diventa arancione (70% o più):** un limite si avvicina. Fai prima le cose importanti; se la riga dice a che ora finisci, organizzati su quell'ora. Oppure aspetta: all'ora scritta dopo *si ricarica* il limite riparte da zero.
+- **Un avviso dice che sei al 90%:** come sopra, con meno margine.
+- **Dice *limite finito*:** Claude non prende nuove richieste fino all'ora scritta dopo *si ricarica*. Non si perde niente: quando si ricarica riprendi da dove eri.
+- **Dice *Questa chat è lunga*:** finisci quello che stai facendo, poi apri una chat nuova per il lavoro dopo. In una chat lunga Claude rilegge tutto a ogni messaggio, e i limiti finiscono prima.
+- **Dice che è uscita una versione nuova, o *scrivi /reload-plugins*:** scrivi esattamente quello che dice la riga. Intanto Ampolletta continua a funzionare.
+
+`/ampolletta` dice per prima cosa se è tutto a posto o cosa fare, poi mostra i limiti uno per uno, spiega cosa vogliono dire i numeri, dice se l'aggiornamento automatico è acceso e in fondo scrive la versione che usa questa chat (`Versione 0.1.6`).
+
+**Parole che incontri:**
+
+- **Limite di 5 ore**: quanto puoi usare Claude in 5 ore. All'ora indicata riparte da zero da solo.
+- **Limite di 7 giorni (settimana)**: quanto puoi usare Claude in una settimana, sommando tutte le chat. Anche questo si ricarica da solo.
+- **Si ricarica**: il momento in cui un limite riparte da zero.
+- **Piano (Pro, Max, Ultra)**: gli abbonamenti a pagamento di Claude. Solo questi comunicano i limiti d'uso, quindi solo con questi Ampolletta ha dei numeri da mostrare.
+- **Token**: un pezzetto di testo, più o meno una parte di parola. Claude conta in token tutto quello che legge e scrive.
+- **Quanto Claude riesce a tenere a mente (contesto)**: quanta parte della chat Claude riesce a tenere presente insieme. Quando si riempie la chat diventa lenta e consuma di più: è il momento di aprirne una nuova.
+- **Plugin**: un'aggiunta per Claude Code. Ampolletta è un plugin.
+- **Marketplace**: l'elenco da cui si installa un plugin. Quello di Ampolletta è `glplabs/ampolletta` su GitHub.
+- **`/reload-plugins`**: fa usare a una chat aperta i plugin installati più nuovi, senza riaprire l'app.
+
+**Aggiornamenti:** per i plugin che non vengono da Anthropic, Claude Code tiene spento l'aggiornamento automatico e solo tu puoi accenderlo. Scrivi una volta `/ampolletta automatico`: da lì le versioni nuove arrivano da sole nelle chat che apri dopo. Una chat già aperta tiene la sua versione, che continua a funzionare; per passare subito alla nuova scrivi lì `/reload-plugins`. La riga avvisa quando esce una versione nuova e quando una chat è rimasta indietro; `/ampolletta` dice se l'aggiornamento automatico è acceso e, in fondo, la versione. A mano, dall'app: Plugin › Aggiungi › Gestisci marketplace › ⋯ accanto ad ampolletta › Verifica aggiornamenti, poi Plugin › Ampolletta › Aggiorna (serve una volta a chi ha la 0.1.2 o prima, per avere la 0.1.3).
 
 ## Support
 

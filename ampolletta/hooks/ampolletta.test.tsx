@@ -81,12 +81,12 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
   test(`IT ${surface}: riga normale, vicino al limite, avvisi, chat lunga`, async ($, on) => {
     const env = engine(on, 'it-IT')
     await $.session.start({ cwd: '/', surface, isInteractive: true })
-    expect(env.toasts).toEqual(['Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs'])
+    expect(env.toasts).toEqual(['Ampolletta è attiva: sopra la casella dove scrivi vedi quanto hai usato dei limiti di Claude. Non devi fare niente. Per i dettagli scrivi /ampolletta · un regalo di GLP Labs'])
     env.toasts.length = 0
     // il benvenuto non torna alla sessione dopo
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     expect(env.toasts).toEqual([])
-    expect((await band($, surface))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
+    expect((await band($, surface))[0]).toBe('Ampolletta · i limiti di Claude compaiono qui dopo la sua prima risposta')
 
     await measure($, 32, 18)
     expect((await band($, surface))[0]).toBe('Claude · usato 32% in queste 5 ore · 18% della settimana')
@@ -103,11 +103,11 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     env.now = T0 + 90 * MIN
     await measure($, 91, 32)
     await measure($, 92, 32)
-    expect(env.toasts).toEqual(['Ampolletta · queste 5 ore sei al 90% del limite · si ricarica alle 18:00'])
+    expect(env.toasts).toEqual(['Ampolletta · hai usato il 90% del limite di queste 5 ore: si ricarica alle 18:00. Fai prima le cose importanti.'])
 
     env.now = T0 + 110 * MIN
     await measure($, 100, 33)
-    expect(env.toasts[1]).toBe('Ampolletta · limite di queste 5 ore finito · si ricarica alle 18:00')
+    expect(env.toasts[1]).toBe('Ampolletta · hai finito il limite di queste 5 ore: potrai riprendere a usare Claude alle 18:00.')
     expect((await band($, surface))[0]).toBe(
       'Claude · usato 100% in queste 5 ore · limite finito · si ricarica alle 18:00 · 33% della settimana',
     )
@@ -115,7 +115,7 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     await measure($, 40, 75, 160_000)
     const rows = await band($, surface)
     expect(rows[0]).toBe('Claude · usato 40% in queste 5 ore · 75% della settimana · si ricarica domani alle 9:00')
-    expect(rows[1]).toBe('Questa chat è lunga: aprirne una nuova consuma meno')
+    expect(rows[1]).toBe('Questa chat è lunga e consuma i limiti più in fretta: per il prossimo lavoro aprine una nuova')
 
     // solo il limite settimanale, come capita oggi
     await measureWeek($, 12)
@@ -125,10 +125,18 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     env.usage = { startedAt: T0, context: { window: 200_000, tokens: 160_000, percent: 80 }, rateLimits: limits(40, 75) }
     const out = await $.command.run({ command: 'ampolletta', args: '' } as any)
     expect((out as any).text).toBe([
-      'Ampolletta · i limiti di Claude',
+      'Ampolletta · quanto hai usato dei limiti di Claude',
+      'Attenzione: un limite sta per finire. Fai prima le cose importanti, oppure aspetta che si ricarichi.',
+      '',
       '· Limite di 5 ore: usato 40% · si ricarica alle 18:00',
       '· Limite di 7 giorni: usato 75% · si ricarica domani alle 9:00',
-      '· Questa chat: 160 mila token, 80% della memoria della chat',
+      '· Questa chat: 160 mila token, cioè 80% di quanto Claude riesce a tenere a mente',
+      '  Questa chat è lunga e consuma i limiti più in fretta: per il prossimo lavoro aprine una nuova.',
+      '',
+      'Cosa vuol dire:',
+      '· Limite di 5 ore: quanto puoi usare Claude in 5 ore. All’ora indicata si ricarica da solo e riparte da zero.',
+      '· Limite di 7 giorni: quanto puoi usare Claude in una settimana, sommando tutte le chat. Anche questo si ricarica da solo.',
+      '· La percentuale è la parte già usata: 100% vuol dire limite finito. Sono gli stessi numeri di Impostazioni › Utilizzo nell’app Claude.',
       '',
       'Ampolletta è un regalo di GLP Labs · glplabs.eu',
     ].join('\n'))
@@ -137,9 +145,9 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
   test(`EN ${surface}: same cases in American English`, async ($, on) => {
     const env = engine(on, 'en-US')
     await $.session.start({ cwd: '/', surface, isInteractive: true })
-    expect(env.toasts).toEqual(['Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs'])
+    expect(env.toasts).toEqual(['Ampolletta is on: above the box where you type, you see how much of Claude’s limits you’ve used. Nothing to do. For details, type /ampolletta · a gift from GLP Labs'])
     env.toasts.length = 0
-    expect((await band($, surface))[0]).toBe('Ampolletta · limits show up after the first reply')
+    expect((await band($, surface))[0]).toBe('Ampolletta · Claude’s limits show up here after its first reply')
 
     await measure($, 32, 18)
     expect((await band($, surface))[0]).toBe('Claude · used 32% of these 5 hours · 18% of the week')
@@ -157,14 +165,14 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     env.now = T0 + 110 * MIN
     await measure($, 100, 33)
     expect(env.toasts).toEqual([
-      'Ampolletta · these 5 hours you’re at 90% of the limit · resets at 6:00 PM',
-      'Ampolletta · these 5 hours limit reached · resets at 6:00 PM',
+      'Ampolletta · you’ve used 90% of the 5-hour limit: it resets at 6:00 PM. Do the important things first.',
+      'Ampolletta · you’ve reached the 5-hour limit: you can use Claude again at 6:00 PM.',
     ])
 
     await measure($, 40, 75, 160_000)
     const rows = await band($, surface)
     expect(rows[0]).toBe('Claude · used 40% of these 5 hours · 75% of the week · resets tomorrow at 9:00 AM')
-    expect(rows[1]).toBe('This chat is long: a new one uses less')
+    expect(rows[1]).toBe('This chat is long and uses up the limits faster: open a new one for your next task')
 
     await measureWeek($, 12)
     expect((await band($, surface))[0]).toBe('Claude · used 12% of the week')
@@ -186,7 +194,7 @@ test('Windows in italiano: la lingua arriva da PowerShell', async ($, on) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  expect((await band($, 'desktop'))[0]).toBe('Ampolletta · i limiti compaiono dopo la prima risposta')
+  expect((await band($, 'desktop'))[0]).toBe('Ampolletta · i limiti di Claude compaiono qui dopo la sua prima risposta')
 })
 
 test('account senza limiti, dopo una risposta', async ($, on) => {
@@ -194,7 +202,7 @@ test('account senza limiti, dopo una risposta', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.turn.complete({ answer: 'ciao', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
   expect((await band($, 'terminal'))[0]).toBe(
-    'Ampolletta · questo account non mostra limiti d’uso (servono Pro, Max o Ultra)',
+    'Ampolletta · con questo account Claude non comunica i limiti d’uso: li mostra solo con i piani Pro, Max o Ultra',
   )
 })
 
@@ -271,9 +279,16 @@ test('IT: due previsioni insieme, sulla riga resta la più vicina; /ampolletta l
   }
   const out = await $.command.run({ command: 'ampolletta', args: '' } as any)
   expect((out as any).text).toBe([
-    'Ampolletta · i limiti di Claude',
+    'Ampolletta · quanto hai usato dei limiti di Claude',
+    'Attenzione: un limite sta per finire. Fai prima le cose importanti, oppure aspetta che si ricarichi.',
+    '',
     '· Limite di 5 ore: usato 78% · a questo ritmo finisci verso le 15:28 · si ricarica alle 18:00',
     '· Limite di 7 giorni: usato 75% · a questo ritmo finisce domani verso l’una · si ricarica sabato alle 9:00',
+    '',
+    'Cosa vuol dire:',
+    '· Limite di 5 ore: quanto puoi usare Claude in 5 ore. All’ora indicata si ricarica da solo e riparte da zero.',
+    '· Limite di 7 giorni: quanto puoi usare Claude in una settimana, sommando tutte le chat. Anche questo si ricarica da solo.',
+    '· La percentuale è la parte già usata: 100% vuol dire limite finito. Sono gli stessi numeri di Impostazioni › Utilizzo nell’app Claude.',
     '',
     'Ampolletta è un regalo di GLP Labs · glplabs.eu',
   ].join('\n'))
@@ -284,4 +299,41 @@ test('IT: due previsioni insieme, sulla riga resta la più vicina; /ampolletta l
   expect((await band($, 'terminal'))[0]).toBe(
     'Claude · usato 90% in queste 5 ore · si ricarica alle 18:00 · 99% della settimana · a questo ritmo finisce oggi verso le 16 · si ricarica sabato alle 9:00',
   )
+})
+
+test('/ampolletta dice se è tutto a posto o se un limite è finito, in italiano e in inglese', async ($, on) => {
+  const env = engine(on, 'it-IT')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const run = async () => ((await $.command.run({ command: 'ampolletta', args: '' } as any)) as any).text as string
+  env.usage = { startedAt: T0, context: { window: 200_000, tokens: 20_000, percent: 10 }, rateLimits: limits(20, 30) }
+  const ok = (await run()).split('\n')
+  expect(ok[1]).toBe('Tutto a posto: hai ancora margine, non devi fare niente.')
+  expect(ok).toContain('· Questa chat: 20 mila token, cioè 10% di quanto Claude riesce a tenere a mente')
+  expect(ok.some(r => r.includes('Questa chat è lunga'))).toBe(false)
+  env.usage = { ...env.usage, rateLimits: limits(100, 30) }
+  expect((await run()).split('\n')[1]).toBe(
+    'Un limite è finito: potrai riprendere a usare Claude quando si ricarica (l’ora è qui sotto).',
+  )
+})
+
+test('EN: /ampolletta says what the numbers mean', async ($, on) => {
+  const env = engine(on, 'en-US')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  env.usage = { startedAt: T0, context: { window: 200_000, tokens: 20_000, percent: 10 }, rateLimits: limits(20, 30) }
+  const out = ((await $.command.run({ command: 'ampolletta', args: '' } as any)) as any).text as string
+  expect(out).toBe([
+    'Ampolletta · how much of Claude’s limits you’ve used',
+    'All good: you still have room, nothing to do.',
+    '',
+    '· 5-hour limit: 20% used · resets at 6:00 PM',
+    '· 7-day limit: 30% used · resets tomorrow at 9:00 AM',
+    '· This chat: 20k tokens, 10% of what Claude can keep in mind',
+    '',
+    'What it means:',
+    '· 5-hour limit: how much you can use Claude in 5 hours. At the time shown it resets by itself and starts from zero.',
+    '· 7-day limit: how much you can use Claude in a week, across all your chats. It resets by itself too.',
+    '· The percentage is the part already used: 100% means the limit has run out. Same numbers as Settings › Usage in the Claude app.',
+    '',
+    'Ampolletta is a gift from GLP Labs · glplabs.eu',
+  ].join('\n'))
 })

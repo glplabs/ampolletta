@@ -118,7 +118,7 @@ async function settle() {
 
 async function note($: any): Promise<string | undefined> {
   const ui = await $.ui.mount(BAND)
-  const t = await ui.find({ type: 'Text', text: /è uscita|questa chat usa|is out|this chat runs/ })
+  const t = await ui.find({ type: 'Text', text: /è uscita|è installata la versione|is out|is installed/ })
   await ui.unmount()
   return t?.text
 }
@@ -144,7 +144,7 @@ test('IT: versione nuova, aggiornamento spento → suggerisce /ampolletta automa
   engine(on, 'it-IT', env)
   await start($)
   expect(env.fetches).toBe(1)
-  expect(await note($)).toBe('Ampolletta · è uscita la 0.1.4: scrivi /ampolletta automatico e si aggiorna da sola')
+  expect(await note($)).toBe('Ampolletta · è uscita la versione 0.1.4: scrivi /ampolletta automatico e si aggiorna da sola')
   // nessun comando dell'app: solo la lingua del Mac
   expect(env.commands.every(c => c[0] === '/usr/bin/defaults')).toBe(true)
 
@@ -168,7 +168,7 @@ test('avvio doppio (Claude Code 2.1.334 e dopo): il lavoro dell’avvio si fa un
   expect(env.fetches).toBe(1) // GitHub letto una volta
   expect(env.toasts).toBe(1) // benvenuto una volta
   expect(env.ticks.length).toBe(1) // un solo giro ogni 10 minuti
-  expect(await note($)).toBe('Ampolletta · è uscita la 0.1.4: scrivi /ampolletta automatico e si aggiorna da sola')
+  expect(await note($)).toBe('Ampolletta · è uscita la versione 0.1.4: scrivi /ampolletta automatico e si aggiorna da sola')
   expect(await cmd($)).toContain('Versione 0.1.3')
 })
 
@@ -176,10 +176,10 @@ test('IT: /ampolletta automatico accende l’aggiornamento come /plugin › Mark
   const env = newEnv({ latest: '0.1.4' })
   engine(on, 'it-IT', env)
   await start($)
-  expect(await cmd($)).toContain('Aggiornamento automatico: spento · scrivi /ampolletta automatico per accenderlo')
+  expect(await cmd($)).toContain('Aggiornamento automatico spento: le versioni nuove non arrivano da sole. Per accenderlo scrivi /ampolletta automatico.')
 
   expect(await cmd($, 'automatico')).toBe(
-    'Aggiornamento automatico acceso: da ora Ampolletta si aggiorna da sola. La versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
+    'Fatto: da ora Ampolletta si aggiorna da sola. Una versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
   )
   expect(env.writes.length).toBe(1)
   const written = JSON.parse(env.writes[0]!.text)
@@ -187,10 +187,10 @@ test('IT: /ampolletta automatico accende l’aggiornamento come /plugin › Mark
   expect(written.ampolletta.source).toEqual({ source: 'github', repo: 'glplabs/ampolletta' }) // il resto non cambia
   expect(written.altro).toEqual({ source: { source: 'github', repo: 'x/y' } })
   expect(await note($)).toBe(undefined) // arriverà da sola
-  expect(await cmd($)).toContain('Aggiornamento automatico: acceso')
+  expect(await cmd($)).toContain('Aggiornamento automatico acceso: le versioni nuove arrivano da sole')
 
   // la seconda volta non riscrive niente
-  expect(await cmd($, 'automatico')).toBe('L’aggiornamento automatico di Ampolletta è già acceso.')
+  expect(await cmd($, 'automatico')).toBe('L’aggiornamento automatico di Ampolletta è già acceso: non devi fare niente.')
   expect(env.writes.length).toBe(1)
 })
 
@@ -198,9 +198,9 @@ test('IT: spento nelle impostazioni → lo dice e non tocca i file', async ($, o
   const env = newEnv({ latest: '0.1.4', settingsAuto: false })
   engine(on, 'it-IT', env)
   await start($)
-  expect(await note($)).toBe('Ampolletta · è uscita la 0.1.4: /plugin › Ampolletta › Aggiorna')
+  expect(await note($)).toBe('Ampolletta · è uscita la versione 0.1.4: per averla scrivi /plugin, scegli Ampolletta e poi «Aggiorna»')
   expect(await cmd($, 'automatico')).toBe(
-    'L’aggiornamento automatico è spento nelle impostazioni di Claude Code (extraKnownMarketplaces › ampolletta › autoUpdate): va acceso lì.',
+    'L’aggiornamento automatico è spento nelle impostazioni di Claude Code, e da qui non si può cambiare. Per accenderlo chiedi alla tua AI: «Accendi l’aggiornamento automatico del marketplace ampolletta nelle impostazioni di Claude Code».',
   )
   expect(env.writes).toEqual([])
 })
@@ -210,7 +210,7 @@ test('IT: non installata dal marketplace → lo dice e non tocca i file', async 
   engine(on, 'it-IT', env)
   await start($)
   expect(await cmd($, 'automatico')).toBe(
-    'Questa Ampolletta non è stata installata dal marketplace «ampolletta»: l’aggiornamento automatico non si accende da qui.',
+    'Questa Ampolletta non è stata installata dal suo marketplace (glplabs/ampolletta), quindi non si può aggiornare da sola. Per averlo, reinstallala come spiega la guida: github.com/glplabs/ampolletta',
   )
   expect(env.writes).toEqual([])
 })
@@ -219,16 +219,17 @@ test('IT: chat rimasta indietro → avviso nella riga e in /ampolletta', async (
   const env = newEnv({ installed: '0.1.4', latest: '0.1.4', known: { autoUpdate: true } })
   engine(on, 'it-IT', env)
   await start($)
-  expect(await note($)).toBe('Ampolletta · questa chat usa la 0.1.3, è installata la 0.1.4: scrivi /reload-plugins')
+  expect(await note($)).toBe('Ampolletta · è installata la versione 0.1.4: scrivi /reload-plugins per usarla in questa chat')
   expect(await cmd($)).toBe(
     [
-      'Ampolletta · i limiti di Claude',
-      'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro, Max o Ultra.',
+      'Ampolletta · quanto hai usato dei limiti di Claude',
+      'Claude non ha ancora comunicato i limiti d’uso. Compaiono dopo la sua prima risposta, e solo con i piani Pro, Max o Ultra: con gli altri account non c’è niente da mostrare.',
       '',
-      'Ampolletta · questa chat usa la 0.1.3, è installata la 0.1.4: scrivi /reload-plugins',
-      'Versione 0.1.3',
-      'Aggiornamento automatico: acceso',
+      'Ampolletta · è installata la versione 0.1.4: scrivi /reload-plugins per usarla in questa chat',
+      'Aggiornamento automatico acceso: le versioni nuove arrivano da sole nelle chat che apri dopo. Non devi fare niente.',
+      '',
       'Ampolletta è un regalo di GLP Labs · glplabs.eu',
+      'Versione 0.1.3',
     ].join('\n'),
   )
 })
@@ -237,13 +238,13 @@ test('EN: new version, /ampolletta auto, a chat left behind', async ($, on) => {
   const env = newEnv({ latest: '0.1.4' })
   engine(on, 'en-US', env)
   await start($)
-  expect(await note($)).toBe('Ampolletta · 0.1.4 is out: type /ampolletta auto and it updates by itself')
+  expect(await note($)).toBe('Ampolletta · version 0.1.4 is out: type /ampolletta auto and it updates by itself')
   expect(await cmd($, 'auto')).toBe(
-    'Automatic updates are on: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
+    'Done: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
   )
   env.installed = '0.1.4'
   await cmd($) // rilegge i file
-  expect(await note($)).toBe('Ampolletta · this chat runs 0.1.3, 0.1.4 is installed: type /reload-plugins')
+  expect(await note($)).toBe('Ampolletta · version 0.1.4 is installed: type /reload-plugins to use it in this chat')
 })
 
 test('tutto aggiornato: nessun avviso', async ($, on) => {
@@ -253,7 +254,7 @@ test('tutto aggiornato: nessun avviso', async ($, on) => {
   expect(await note($)).toBe(undefined)
   expect(
     (await cmd($)).endsWith(
-      'Versione 0.1.3\nAggiornamento automatico: spento · scrivi /ampolletta automatico per accenderlo\nAmpolletta è un regalo di GLP Labs · glplabs.eu',
+      'Tutto a posto: hai l’ultima versione.\nAggiornamento automatico spento: le versioni nuove non arrivano da sole. Per accenderlo scrivi /ampolletta automatico.\n\nAmpolletta è un regalo di GLP Labs · glplabs.eu\nVersione 0.1.3',
     ),
   ).toBe(true)
 })
@@ -263,11 +264,11 @@ test('versioni di prova: 0.1.3-prova.2 dopo la prova.1, e la 0.1.3 vera dopo tut
   engine(on, 'it-IT', env)
   await start($)
   expect(await note($)).toBe(
-    'Ampolletta · questa chat usa la 0.1.3-prova.1, è installata la 0.1.3-prova.2: scrivi /reload-plugins',
+    'Ampolletta · è installata la versione 0.1.3-prova.2: scrivi /reload-plugins per usarla in questa chat',
   )
   env.mine = '0.1.3-prova.2'
   env.latest = '0.1.3'
   env.now = T0 + 25 * HOUR
   await tick(env)
-  expect(await note($)).toBe('Ampolletta · è uscita la 0.1.3: scrivi /ampolletta automatico e si aggiorna da sola')
+  expect(await note($)).toBe('Ampolletta · è uscita la versione 0.1.3: scrivi /ampolletta automatico e si aggiorna da sola')
 })

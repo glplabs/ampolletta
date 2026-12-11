@@ -92,46 +92,58 @@ const TEXT = {
     weekFinish: (w: string) => `a questo ritmo finisce ${w}`,
     resets: (w: string) => `si ricarica ${w}`,
     over: 'limite finito',
-    longChat: 'Questa chat è lunga: aprirne una nuova consuma meno',
-    waiting: 'i limiti compaiono dopo la prima risposta',
-    noLimits: 'questo account non mostra limiti d’uso (servono Pro, Max o Ultra)',
+    longChat: 'Questa chat è lunga e consuma i limiti più in fretta: per il prossimo lavoro aprine una nuova',
+    waiting: 'i limiti di Claude compaiono qui dopo la sua prima risposta',
+    noLimits: 'con questo account Claude non comunica i limiti d’uso: li mostra solo con i piani Pro, Max o Ultra',
     toast90: (label: string, w: string) =>
-      `Ampolletta · ${label} sei al 90% del limite · si ricarica ${w}`,
+      `Ampolletta · hai usato il 90% del limite di ${label}: si ricarica ${w}. Fai prima le cose importanti.`,
     toastOver: (label: string, w: string) =>
-      `Ampolletta · limite di ${label} finito · si ricarica ${w}`,
+      `Ampolletta · hai finito il limite di ${label}: potrai riprendere a usare Claude ${w}.`,
     nowLong: 'queste 5 ore',
     weekLong: 'questa settimana',
-    cmdDescription: 'Mostra i limiti di Claude in dettaglio',
-    cmdTitle: 'Ampolletta · i limiti di Claude',
+    cmdDescription: 'Ampolletta: quanto hai usato dei limiti di Claude e cosa fare',
+    cmdTitle: 'Ampolletta · quanto hai usato dei limiti di Claude',
     cmdNow: 'Limite di 5 ore',
     cmdWeek: 'Limite di 7 giorni',
     cmdOther: (k: string) => `Altro limite (${k})`,
     cmdMissing: 'Claude non l’ha ancora comunicato',
     cmdUsed: (p: string) => `usato ${p}`,
-    cmdChat: (k: number, p: string) => `Questa chat: ${k} mila token, ${p} della memoria della chat`,
-    cmdNone: 'Claude non ha comunicato limiti d’uso: compaiono dopo la prima risposta, e solo con Pro, Max o Ultra.',
-    welcome: 'Ampolletta è attiva: i limiti di Claude sono sopra la casella · un regalo di GLP Labs',
+    cmdChat: (k: number, p: string) => `Questa chat: ${k} mila token, cioè ${p} di quanto Claude riesce a tenere a mente`,
+    cmdNone:
+      'Claude non ha ancora comunicato i limiti d’uso. Compaiono dopo la sua prima risposta, e solo con i piani Pro, Max o Ultra: con gli altri account non c’è niente da mostrare.',
+    stateOk: 'Tutto a posto: hai ancora margine, non devi fare niente.',
+    stateWarm: 'Attenzione: un limite sta per finire. Fai prima le cose importanti, oppure aspetta che si ricarichi.',
+    stateOver: 'Un limite è finito: potrai riprendere a usare Claude quando si ricarica (l’ora è qui sotto).',
+    explain: [
+      'Cosa vuol dire:',
+      '· Limite di 5 ore: quanto puoi usare Claude in 5 ore. All’ora indicata si ricarica da solo e riparte da zero.',
+      '· Limite di 7 giorni: quanto puoi usare Claude in una settimana, sommando tutte le chat. Anche questo si ricarica da solo.',
+      '· La percentuale è la parte già usata: 100% vuol dire limite finito. Sono gli stessi numeri di Impostazioni › Utilizzo nell’app Claude.',
+    ],
+    welcome:
+      'Ampolletta è attiva: sopra la casella dove scrivi vedi quanto hai usato dei limiti di Claude. Non devi fare niente. Per i dettagli scrivi /ampolletta · un regalo di GLP Labs',
     gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
-    stale: (mine: string, inst: string) =>
-      `Ampolletta · questa chat usa la ${mine}, è installata la ${inst}: scrivi /reload-plugins`,
-    newer: (v: string) => `Ampolletta · è uscita la ${v}: /plugin › Ampolletta › Aggiorna`,
-    newerAuto: (v: string) => `Ampolletta · è uscita la ${v}: scrivi /ampolletta automatico e si aggiorna da sola`,
+    stale: (inst: string) => `Ampolletta · è installata la versione ${inst}: scrivi /reload-plugins per usarla in questa chat`,
+    newer: (v: string) => `Ampolletta · è uscita la versione ${v}: per averla scrivi /plugin, scegli Ampolletta e poi «Aggiorna»`,
+    newerAuto: (v: string) => `Ampolletta · è uscita la versione ${v}: scrivi /ampolletta automatico e si aggiorna da sola`,
+    allGood: 'Tutto a posto: hai l’ultima versione.',
     cmdVersion: (v: string) => `Versione ${v}`,
     cmdAuto: {
-      on: 'Aggiornamento automatico: acceso',
-      off: 'Aggiornamento automatico: spento · scrivi /ampolletta automatico per accenderlo',
-      'settings-off': 'Aggiornamento automatico: spento nelle impostazioni di Claude Code',
+      on: 'Aggiornamento automatico acceso: le versioni nuove arrivano da sole nelle chat che apri dopo. Non devi fare niente.',
+      off: 'Aggiornamento automatico spento: le versioni nuove non arrivano da sole. Per accenderlo scrivi /ampolletta automatico.',
+      'settings-off':
+        'Aggiornamento automatico spento nelle impostazioni di Claude Code. Per accenderlo chiedi alla tua AI: «Accendi l’aggiornamento automatico del marketplace ampolletta nelle impostazioni di Claude Code».',
       missing: '',
     },
     autoDone:
-      'Aggiornamento automatico acceso: da ora Ampolletta si aggiorna da sola. La versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
-    autoAlready: 'L’aggiornamento automatico di Ampolletta è già acceso.',
+      'Fatto: da ora Ampolletta si aggiorna da sola. Una versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
+    autoAlready: 'L’aggiornamento automatico di Ampolletta è già acceso: non devi fare niente.',
     autoSettingsOff:
-      'L’aggiornamento automatico è spento nelle impostazioni di Claude Code (extraKnownMarketplaces › ampolletta › autoUpdate): va acceso lì.',
+      'L’aggiornamento automatico è spento nelle impostazioni di Claude Code, e da qui non si può cambiare. Per accenderlo chiedi alla tua AI: «Accendi l’aggiornamento automatico del marketplace ampolletta nelle impostazioni di Claude Code».',
     autoMissing:
-      'Questa Ampolletta non è stata installata dal marketplace «ampolletta»: l’aggiornamento automatico non si accende da qui.',
+      'Questa Ampolletta non è stata installata dal suo marketplace (glplabs/ampolletta), quindi non si può aggiornare da sola. Per averlo, reinstallala come spiega la guida: github.com/glplabs/ampolletta',
     autoError:
-      'Non è stato possibile accendere l’aggiornamento automatico. Si può aggiornare a mano: /plugin › Ampolletta › Aggiorna.',
+      'Non sono riuscita ad accendere l’aggiornamento automatico. Puoi aggiornare a mano: scrivi /plugin, scegli Ampolletta e poi «Aggiorna».',
   },
   en: {
     now: (p: string) => `used ${p} of these 5 hours`,
@@ -140,46 +152,58 @@ const TEXT = {
     weekFinish: (w: string) => `at this pace it runs out ${w}`,
     resets: (w: string) => `resets ${w}`,
     over: 'limit reached',
-    longChat: 'This chat is long: a new one uses less',
-    waiting: 'limits show up after the first reply',
-    noLimits: 'this account shows no usage limits (Pro, Max, or Ultra needed)',
+    longChat: 'This chat is long and uses up the limits faster: open a new one for your next task',
+    waiting: 'Claude’s limits show up here after its first reply',
+    noLimits: 'with this account Claude doesn’t report usage limits: it shows them only on Pro, Max, or Ultra plans',
     toast90: (label: string, w: string) =>
-      `Ampolletta · ${label} you’re at 90% of the limit · resets ${w}`,
+      `Ampolletta · you’ve used 90% of ${label} limit: it resets ${w}. Do the important things first.`,
     toastOver: (label: string, w: string) =>
-      `Ampolletta · ${label} limit reached · resets ${w}`,
-    nowLong: 'these 5 hours',
-    weekLong: 'this week',
-    cmdDescription: 'Show Claude’s usage limits in detail',
-    cmdTitle: 'Ampolletta · Claude’s usage limits',
+      `Ampolletta · you’ve reached ${label} limit: you can use Claude again ${w}.`,
+    nowLong: 'the 5-hour',
+    weekLong: 'this week’s',
+    cmdDescription: 'Ampolletta: how much of Claude’s limits you’ve used, and what to do',
+    cmdTitle: 'Ampolletta · how much of Claude’s limits you’ve used',
     cmdNow: '5-hour limit',
     cmdWeek: '7-day limit',
     cmdOther: (k: string) => `Other limit (${k})`,
     cmdMissing: 'not reported by Claude yet',
     cmdUsed: (p: string) => `${p} used`,
-    cmdChat: (k: number, p: string) => `This chat: ${k}k tokens, ${p} of the chat’s memory`,
-    cmdNone: 'Claude reported no usage limits: they show up after the first reply, and only on Pro, Max, or Ultra.',
-    welcome: 'Ampolletta is on: Claude’s limits are above the prompt box · a gift from GLP Labs',
+    cmdChat: (k: number, p: string) => `This chat: ${k}k tokens, ${p} of what Claude can keep in mind`,
+    cmdNone:
+      'Claude hasn’t reported its usage limits yet. They show up after its first reply, and only on Pro, Max, or Ultra plans: with other accounts there’s nothing to show.',
+    stateOk: 'All good: you still have room, nothing to do.',
+    stateWarm: 'Heads up: a limit is about to run out. Do the important things first, or wait for it to reset.',
+    stateOver: 'A limit has run out: you can use Claude again when it resets (the time is below).',
+    explain: [
+      'What it means:',
+      '· 5-hour limit: how much you can use Claude in 5 hours. At the time shown it resets by itself and starts from zero.',
+      '· 7-day limit: how much you can use Claude in a week, across all your chats. It resets by itself too.',
+      '· The percentage is the part already used: 100% means the limit has run out. Same numbers as Settings › Usage in the Claude app.',
+    ],
+    welcome:
+      'Ampolletta is on: above the box where you type, you see how much of Claude’s limits you’ve used. Nothing to do. For details, type /ampolletta · a gift from GLP Labs',
     gift: 'Ampolletta is a gift from GLP Labs · glplabs.eu',
-    stale: (mine: string, inst: string) =>
-      `Ampolletta · this chat runs ${mine}, ${inst} is installed: type /reload-plugins`,
-    newer: (v: string) => `Ampolletta · ${v} is out: /plugin › Ampolletta › Update`,
-    newerAuto: (v: string) => `Ampolletta · ${v} is out: type /ampolletta auto and it updates by itself`,
+    stale: (inst: string) => `Ampolletta · version ${inst} is installed: type /reload-plugins to use it in this chat`,
+    newer: (v: string) => `Ampolletta · version ${v} is out: to get it, type /plugin, pick Ampolletta, then “Update”`,
+    newerAuto: (v: string) => `Ampolletta · version ${v} is out: type /ampolletta auto and it updates by itself`,
+    allGood: 'All good: you have the latest version.',
     cmdVersion: (v: string) => `Version ${v}`,
     cmdAuto: {
-      on: 'Automatic updates: on',
-      off: 'Automatic updates: off · type /ampolletta auto to turn them on',
-      'settings-off': 'Automatic updates: off in the Claude Code settings',
+      on: 'Automatic updates on: new versions arrive by themselves in the chats you open next. Nothing to do.',
+      off: 'Automatic updates off: new versions don’t arrive by themselves. To turn them on, type /ampolletta auto.',
+      'settings-off':
+        'Automatic updates are off in the Claude Code settings. To turn them on, ask your AI: “Turn on automatic updates for the ampolletta marketplace in the Claude Code settings.”',
       missing: '',
     },
     autoDone:
-      'Automatic updates are on: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
-    autoAlready: 'Automatic updates for Ampolletta are already on.',
+      'Done: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
+    autoAlready: 'Automatic updates for Ampolletta are already on: nothing to do.',
     autoSettingsOff:
-      'Automatic updates are off in the Claude Code settings (extraKnownMarketplaces › ampolletta › autoUpdate): turn them on there.',
+      'Automatic updates are off in the Claude Code settings, and that can’t be changed from here. To turn them on, ask your AI: “Turn on automatic updates for the ampolletta marketplace in the Claude Code settings.”',
     autoMissing:
-      'This Ampolletta was not installed from the “ampolletta” marketplace, so automatic updates can’t be turned on from here.',
+      'This Ampolletta wasn’t installed from its marketplace (glplabs/ampolletta), so it can’t update by itself. To get that, reinstall it as the guide explains: github.com/glplabs/ampolletta',
     autoError:
-      'Automatic updates could not be turned on. You can update by hand: /plugin › Ampolletta › Update.',
+      'Automatic updates could not be turned on. You can update by hand: type /plugin, pick Ampolletta, then “Update”.',
   },
 } as const
 
@@ -417,10 +441,16 @@ async function lookForUpdates($: EngineInterface, offline = false): Promise<void
   await update($, versions, () => ({ mine, installed, latest, auto }))
 }
 
+/** true se questa chat usa l'ultima versione conosciuta. */
+function upToDate(v: Versions): boolean {
+  const here = v.installed ?? v.mine
+  return !!here && !!v.latest && !isNewer(v.latest, here) && !(v.mine && isNewer(v.installed, v.mine))
+}
+
 /** La riga sugli aggiornamenti, se serve: prima la chat rimasta indietro, poi la versione nuova. */
 function updateNote(v: Versions, lang: Lang): string | undefined {
   const t = TEXT[lang]
-  if (v.mine && isNewer(v.installed, v.mine)) return t.stale(v.mine, v.installed!)
+  if (v.mine && isNewer(v.installed, v.mine)) return t.stale(v.installed!)
   const here = v.installed ?? v.mine
   // con l'aggiornamento automatico acceso arriva da sola: niente da dire
   if (v.auto === 'on' || !here || !isNewer(v.latest, here)) return undefined
@@ -526,15 +556,19 @@ export const register: Register = on => {
     const v = await read($, versions)
     const note = updateNote(v, lang)
     const autoLine = v.auto ? t.cmdAuto[v.auto] : ''
+    // In fondo: aggiornamenti, regalo e, ultima riga, la versione letta dal plugin.
+    const status = [...(note ? [note] : upToDate(v) ? [t.allGood] : []), ...(autoLine ? [autoLine] : [])]
     const footer = [
-      ...(note ? [note] : []),
-      ...(v.mine ? [t.cmdVersion(v.mine)] : []),
-      ...(autoLine ? [autoLine] : []),
+      ...status,
+      ...(status.length ? [''] : []),
       t.gift,
+      ...(v.mine ? [t.cmdVersion(v.mine)] : []),
     ].join('\n')
     const usage = await $.session.usage()
     const at = await $.clock.now()
     if (usage.rateLimits.length === 0) return { text: `${t.cmdTitle}\n${t.cmdNone}\n\n${footer}` }
+    const top = Math.max(...usage.rateLimits.map(l => l.percentUsed))
+    const state = top >= 100 ? t.stateOver : top >= WARN_AT ? t.stateWarm : t.stateOk
     const r = await read($, reading)
     const line = (label: string, l?: SessionRateLimit, finish?: string) => {
       if (!l) return `· ${label}: ${t.cmdMissing}`
@@ -544,6 +578,8 @@ export const register: Register = on => {
     }
     const rows = [
       t.cmdTitle,
+      state,
+      '',
       line(
         t.cmdNow,
         usage.rateLimits.find(l => l.kind === 'five_hour'),
@@ -560,8 +596,11 @@ export const register: Register = on => {
     ]
     if (usage.context.tokens !== undefined) {
       rows.push(`· ${t.cmdChat(Math.round(usage.context.tokens / 1000), pct(usage.context.percent ?? 0))}`)
+      const isLong =
+        usage.context.tokens >= LONG_CHAT_TOKENS || (usage.context.percent ?? 0) >= LONG_CHAT_PERCENT
+      if (isLong) rows.push(`  ${t.longChat}.`)
     }
-    rows.push('', footer)
+    rows.push('', ...t.explain, '', footer)
     return { text: rows.join('\n') }
   })
 

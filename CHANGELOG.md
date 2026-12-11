@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6 — December 11, 2026
+
+- Clear for everyone, not just for people who know AI: every message now says what it means and whether you need to do something. `/ampolletta` starts with one line that says how things stand: *All good: you still have room, nothing to do*, *Heads up: a limit is about to run out…*, or *A limit has run out: you can use Claude again when it resets*. Below the limits, *What it means* explains in plain words the 5-hour limit, the 7-day limit and the percentages.
+- The notices say what to do: at 90% *Do the important things first*; when a limit runs out, when you can use Claude again. The long-chat line says why (*it uses up the limits faster*) and what to do (*open a new one for your next task*). The chat size says *of what Claude can keep in mind* instead of *of the chat's memory*.
+- Update messages in plain words: *version 0.1.7 is installed: type /reload-plugins to use it in this chat*; *version 0.1.7 is out: to get it, type /plugin, pick Ampolletta, then “Update”*. When automatic updates are off in the Claude Code settings, Ampolletta tells you what to ask your AI instead of naming the setting. When all is up to date, `/ampolletta` says *All good: you have the latest version.*
+- The version is always visible: it's the last line of `/ampolletta` (`Version 0.1.6`), read from the plugin itself.
+- The guide has two new parts, in English and Italian: *What to do when…* (grey line, orange line, 90%, limit reached, long chat, new version) and *Words you'll see* (5-hour and 7-day limits, resets, plan, token, context, plugin, marketplace, `/reload-plugins`).
+- Tests: 24 automatic tests pass (the 22 from 0.1.5, rewritten for the new messages, plus two on what `/ampolletta` says when all is well or a limit has run out, in Italian and English). `claude plugin validate` passes with no warnings in Claude Code 2.1.332 and 2.1.345.
+
 ## 0.1.5 — December 8, 2026
 
 - Since Claude Code 2.1.334 a plugin can be told twice that a session started. Ampolletta now does its start-up work once per session anyway: one welcome line, one look at GitHub, one check every 10 minutes.
@@ -39,6 +48,15 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.6 — 11 dicembre 2026
+
+- Chiara per tutti, non solo per chi conosce le AI: ogni messaggio dice cosa vuol dire e se bisogna fare qualcosa. `/ampolletta` comincia con una riga che dice com'è la situazione: *Tutto a posto: hai ancora margine, non devi fare niente*, *Attenzione: un limite sta per finire…* oppure *Un limite è finito: potrai riprendere a usare Claude quando si ricarica*. Sotto i limiti, *Cosa vuol dire* spiega in parole semplici il limite di 5 ore, quello di 7 giorni e le percentuali.
+- Gli avvisi dicono cosa fare: al 90% *Fai prima le cose importanti*; a limite finito, quando puoi riprendere. La riga della chat lunga dice perché (*consuma i limiti più in fretta*) e cosa fare (*per il prossimo lavoro aprine una nuova*). La grandezza della chat dice *di quanto Claude riesce a tenere a mente* invece di *della memoria della chat*.
+- Avvisi sugli aggiornamenti in parole semplici: *è installata la versione 0.1.7: scrivi /reload-plugins per usarla in questa chat*; *è uscita la versione 0.1.7: per averla scrivi /plugin, scegli Ampolletta e poi «Aggiorna»*. Se l'aggiornamento automatico è spento nelle impostazioni di Claude Code, Ampolletta dice cosa chiedere alla propria AI invece di nominare l'impostazione. Quando è tutto aggiornato, `/ampolletta` scrive *Tutto a posto: hai l'ultima versione.*
+- La versione è sempre in vista: è l'ultima riga di `/ampolletta` (`Versione 0.1.6`), letta dal plugin stesso.
+- Nella guida, in italiano e in inglese, due parti nuove: *Cosa fare quando…* (riga grigia, riga arancione, 90%, limite finito, chat lunga, versione nuova) e *Parole che incontri* (limiti di 5 ore e di 7 giorni, si ricarica, piano, token, contesto, plugin, marketplace, `/reload-plugins`).
+- Prove: 24 prove automatiche passate (le 22 della 0.1.5, riscritte con i messaggi nuovi, più due su cosa dice `/ampolletta` quando è tutto a posto e quando un limite è finito, in italiano e in inglese). `claude plugin validate` passato senza avvisi con Claude Code 2.1.332 e 2.1.345.
 
 ### 0.1.5 — 8 dicembre 2026
 
