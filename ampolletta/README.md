@@ -88,6 +88,8 @@ To remove it: **Plugins** › Ampolletta › **⋯** › remove (or `/plugin uni
 - It keeps a few numbers on your computer (recent readings of the 5-hour and weekly limits, to estimate your pace, which notices it already showed, and when it last looked for a new version).
 - It reads, and never writes, Claude Code files in `~/.claude/plugins`: `installed_plugins.json`, to know where it was installed from and which version is installed. Only for GitHub installs it also reads `known_marketplaces.json` and the `extraKnownMarketplaces` setting, to know whether automatic updates are on.
 - Installed from Claude's plugin directory, it never goes online. Installed from GitHub, once a day it reads the latest version number from GitHub (`raw.githubusercontent.com/glplabs/ampolletta/main/ampolletta/.claude-plugin/plugin.json`, the only host in its manifest). It sends nothing about you or your usage; `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns the check off. No server, no analytics.
+- It reads a few environment variables: `HOME`, `USERPROFILE` and `CLAUDE_CONFIG_DIR` to find the Claude Code folder, `LANG` and `AMPOLLETTA_LANG` for the language, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` to skip the version check.
+- It adds the `/ampolletta` command and draws its line above the box where you type; it shows its notices as short pop-up messages. It changes no settings.
 - The first time it starts it shows one short welcome line, once.
 
 ## Italiano
