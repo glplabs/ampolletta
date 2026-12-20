@@ -35,8 +35,8 @@ function clock(ms: number, lang: Lang): string {
   const d = new Date(ms)
   const m = String(d.getMinutes()).padStart(2, '0')
   if (lang === 'it') return `${d.getHours()}:${m}`
-  const h = d.getHours() % 12 || 12
-  return `${h}:${m} ${d.getHours() < 12 ? 'AM' : 'PM'}`
+  const ore = d.getHours() % 12 || 12
+  return `${ore}:${m} ${d.getHours() < 12 ? 'AM' : 'PM'}`
 }
 
 /** «alle 18:00», «domani alle 9:00», «lunedì alle 9:00». */
@@ -71,14 +71,14 @@ function roughly(ms: number, now: number, lang: Lang): string {
       new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
       DAY,
   )
-  const h = d.getHours()
+  const ore = d.getHours()
   if (lang === 'it') {
     const day = days <= 0 ? 'oggi' : days === 1 ? 'domani' : WEEKDAYS.it[d.getDay()]
-    const hour = h === 0 ? 'mezzanotte' : h === 1 ? 'l’una' : `le ${h}`
+    const hour = ore === 0 ? 'mezzanotte' : ore === 1 ? 'l’una' : `le ${ore}`
     return `${day} verso ${hour}`
   }
   const day = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : WEEKDAYS.en[d.getDay()]
-  const hour = h === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`
+  const hour = ore === 0 ? 'midnight' : ore === 12 ? 'noon' : `${ore % 12} ${ore < 12 ? 'AM' : 'PM'}`
   return `${day} around ${hour}`
 }
 
