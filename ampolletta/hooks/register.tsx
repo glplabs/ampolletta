@@ -279,7 +279,7 @@ async function remember(
 
 // ---------------------------------------------------------------------------
 // Lingua: quella del sistema (it se è in italiano, altrimenti en).
-// Mac: le lingue preferite; Windows: la lingua dell'interfaccia; Linux: la variabile LANG.
+// Mac: le lingue preferite; Windows: la lingua di sistema dal registro (solo lettura); Linux: la variabile LANG.
 
 /** La prima parte del risultato di un comando, in minuscolo; undefined se il comando non c'è o non riesce. */
 function firstMatch(r: { exitCode: number; stdout: string }, pattern: RegExp): string | undefined {
@@ -299,8 +299,8 @@ async function detectLang($: EngineInterface): Promise<Lang> {
   }
   if (!code) {
     try {
-      const r = await $.process.run(['powershell.exe', '-NoProfile', '-Command', '(Get-UICulture).Name'], { timeoutMs: 4000 })
-      code = firstMatch(r, /^\s*([a-zA-Z]{2})/)
+      const r = await $.process.run(['reg', 'query', 'HKCU\\Control Panel\\International', '/v', 'LocaleName'], { timeoutMs: 4000 })
+      code = firstMatch(r, /LocaleName\s+REG_SZ\s+([a-zA-Z]{2})/)
     } catch {
       code = undefined // non è Windows
     }
@@ -404,9 +404,8 @@ async function versionLatest($: EngineInterface, at: number): Promise<string | u
  * Solo lettura: lo accende l'utente da /plugin › Marketplaces.
  */
 async function autoUpdate($: EngineInterface): Promise<Versions['auto']> {
-  const known = (await $.settings.read({ key: 'extraKnownMarketplaces' })) as
-    | Record<string, { autoUpdate?: boolean } | undefined>
-    | undefined
+  const raw = await $.settings.read({ key: 'extraKnownMarketplaces' })
+  const known = raw as Record<string, { autoUpdate?: boolean } | undefined> | undefined
   const fromSettings = known?.[MARKETPLACE]?.autoUpdate
   if (fromSettings === true) return 'on'
   if (fromSettings === false) return 'settings-off'

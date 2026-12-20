@@ -179,7 +179,7 @@ for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
   })
 }
 
-test('Windows in italiano: la lingua arriva da PowerShell', async ($, on) => {
+test('Windows in italiano: la lingua arriva dal registro', async ($, on) => {
   const env: Env = { now: T0, toasts: [], usage: { startedAt: T0, context: { window: 200_000 }, rateLimits: [] } }
   on('clock.now', () => ({ value: env.now }))
   on('store.get', () => ({ value: true }))
@@ -187,7 +187,7 @@ test('Windows in italiano: la lingua arriva da PowerShell', async ($, on) => {
   on('env.get', () => ({ value: undefined }))
   on('process.run', (_, e) => {
     if (e.argv[0] === '/usr/bin/defaults') throw new Error('not found')
-    return { value: { exitCode: 0, stdout: 'it-IT\r\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: 0, stdout: '\r\nHKEY_CURRENT_USER\\Control Panel\\International\r\n    LocaleName    REG_SZ    it-IT\r\n\r\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   on('ui.toast', (_, e) => (env.toasts.push(e.text), { value: undefined }))
   on('session.usage', () => ({ value: env.usage }))
