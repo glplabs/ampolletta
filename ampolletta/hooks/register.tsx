@@ -125,25 +125,14 @@ const TEXT = {
     gift: 'Ampolletta è un regalo di GLP Labs · glplabs.eu',
     stale: (inst: string) => `Ampolletta · è installata la versione ${inst}: scrivi /reload-plugins per usarla in questa chat`,
     newer: (v: string) => `Ampolletta · è uscita la versione ${v}: per averla scrivi /plugin, scegli Ampolletta e poi «Aggiorna»`,
-    newerAuto: (v: string) => `Ampolletta · è uscita la versione ${v}: scrivi /ampolletta automatico e si aggiorna da sola`,
     allGood: 'Tutto a posto: hai l’ultima versione.',
     cmdVersion: (v: string) => `Versione ${v}`,
     cmdAuto: {
       on: 'Aggiornamento automatico acceso: le versioni nuove arrivano da sole nelle chat che apri dopo. Non devi fare niente.',
-      off: 'Aggiornamento automatico spento: le versioni nuove non arrivano da sole. Per accenderlo scrivi /ampolletta automatico.',
+      off: 'Aggiornamento automatico spento: le versioni nuove non arrivano da sole. Per accenderlo scrivi /plugin, vai ai marketplace, scegli ampolletta e accendi l’aggiornamento automatico.',
       'settings-off':
         'Aggiornamento automatico spento nelle impostazioni di Claude Code. Per accenderlo chiedi alla tua AI: «Accendi l’aggiornamento automatico del marketplace ampolletta nelle impostazioni di Claude Code».',
-      missing: '',
     },
-    autoDone:
-      'Fatto: da ora Ampolletta si aggiorna da sola. Una versione nuova arriva nelle chat che apri dopo; in una chat già aperta basta scrivere /reload-plugins.',
-    autoAlready: 'L’aggiornamento automatico di Ampolletta è già acceso: non devi fare niente.',
-    autoSettingsOff:
-      'L’aggiornamento automatico è spento nelle impostazioni di Claude Code, e da qui non si può cambiare. Per accenderlo chiedi alla tua AI: «Accendi l’aggiornamento automatico del marketplace ampolletta nelle impostazioni di Claude Code».',
-    autoMissing:
-      'Questa Ampolletta non è stata installata dal suo marketplace (glplabs/ampolletta), quindi non si può aggiornare da sola. Per averlo, reinstallala come spiega la guida: github.com/glplabs/ampolletta',
-    autoError:
-      'Non sono riuscita ad accendere l’aggiornamento automatico. Puoi aggiornare a mano: scrivi /plugin, scegli Ampolletta e poi «Aggiorna».',
   },
   en: {
     now: (p: string) => `used ${p} of these 5 hours`,
@@ -185,25 +174,14 @@ const TEXT = {
     gift: 'Ampolletta is a gift from GLP Labs · glplabs.eu',
     stale: (inst: string) => `Ampolletta · version ${inst} is installed: type /reload-plugins to use it in this chat`,
     newer: (v: string) => `Ampolletta · version ${v} is out: to get it, type /plugin, pick Ampolletta, then “Update”`,
-    newerAuto: (v: string) => `Ampolletta · version ${v} is out: type /ampolletta auto and it updates by itself`,
     allGood: 'All good: you have the latest version.',
     cmdVersion: (v: string) => `Version ${v}`,
     cmdAuto: {
       on: 'Automatic updates on: new versions arrive by themselves in the chats you open next. Nothing to do.',
-      off: 'Automatic updates off: new versions don’t arrive by themselves. To turn them on, type /ampolletta auto.',
+      off: 'Automatic updates off: new versions don’t arrive by themselves. To turn them on, type /plugin, go to the marketplaces, pick ampolletta and turn on auto-update.',
       'settings-off':
         'Automatic updates are off in the Claude Code settings. To turn them on, ask your AI: “Turn on automatic updates for the ampolletta marketplace in the Claude Code settings.”',
-      missing: '',
     },
-    autoDone:
-      'Done: from now on Ampolletta updates by itself. A new version reaches the chats you open next; in a chat that is already open, type /reload-plugins.',
-    autoAlready: 'Automatic updates for Ampolletta are already on: nothing to do.',
-    autoSettingsOff:
-      'Automatic updates are off in the Claude Code settings, and that can’t be changed from here. To turn them on, ask your AI: “Turn on automatic updates for the ampolletta marketplace in the Claude Code settings.”',
-    autoMissing:
-      'This Ampolletta wasn’t installed from its marketplace (glplabs/ampolletta), so it can’t update by itself. To get that, reinstall it as the guide explains: github.com/glplabs/ampolletta',
-    autoError:
-      'Automatic updates could not be turned on. You can update by hand: type /plugin, pick Ampolletta, then “Update”.',
   },
 } as const
 
@@ -324,16 +302,18 @@ async function detectLang($: EngineInterface): Promise<Lang> {
 }
 
 // ---------------------------------------------------------------------------
-// Aggiornamenti: quale versione gira in questa chat, quale è installata e quale è
-// l'ultima su GitHub, e se l'aggiornamento automatico è acceso. Per i marketplace
-// che non sono di Anthropic è spento in partenza e lo accende solo l'utente
-// (https://code.claude.com/docs/en/plugins/host-marketplace.md): «/ampolletta
-// automatico» lo accende come l'interruttore di /plugin › Marketplaces, cioè
-// scrivendo autoUpdate nella voce di Ampolletta di known_marketplaces.json.
+// Aggiornamenti: quale versione gira in questa chat e quale è installata sul
+// computer (per dire «scrivi /reload-plugins» quando la chat è rimasta indietro).
+//
+// Chi l'ha installata dalla libreria di Claude (o da un altro marketplace)
+// riceve gli aggiornamenti da quel marketplace: Ampolletta non va in rete e non
+// dà avvisi sulle versioni nuove. Solo chi l'ha installata dal marketplace
+// glplabs/ampolletta su GitHub riceve, una volta al giorno, il numero dell'ultima
+// versione da raw.githubusercontent.com e l'avviso se ce n'è una nuova.
+// Ampolletta legge soltanto i file di Claude Code: non ne scrive nessuno.
 
 const LATEST_URL = 'https://raw.githubusercontent.com/glplabs/ampolletta/main/ampolletta/.claude-plugin/plugin.json'
 const MARKETPLACE = 'ampolletta'
-const PLUGIN_ID = `ampolletta@${MARKETPLACE}`
 const LOOK_EVERY = 10 * 60_000
 
 /** true se la versione a (come 0.1.3) è più nuova della b; 0.1.3-prova.1 viene prima di 0.1.3. */
@@ -367,12 +347,30 @@ async function pluginsDir($: EngineInterface): Promise<string | undefined> {
   return config ? `${config}/plugins` : undefined
 }
 
-async function versionInstalled($: EngineInterface): Promise<string | undefined> {
+const slash = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '')
+const parent = (path: string) => slash(path).replace(/\/[^/]*$/, '')
+
+/**
+ * Da quale marketplace viene la copia che gira in questa chat, e quale versione
+ * di quel marketplace è installata. installed_plugins.json elenca le copie
+ * installate con la loro cartella: è la nostra se ha la stessa cartella madre
+ * (…/cache/<marketplace>/ampolletta/<versione>), anche se la versione è cambiata.
+ */
+async function whereFrom($: EngineInterface): Promise<{ marketplace?: string; installed?: string }> {
   const dir = await pluginsDir($)
-  if (!dir) return undefined
-  const list = (await readJson($, `${dir}/installed_plugins.json`))?.plugins?.[PLUGIN_ID]
-  if (!Array.isArray(list)) return undefined
-  return (list.find(x => x?.scope === 'user') ?? list[0])?.version
+  const plugins = dir ? (await readJson($, `${dir}/installed_plugins.json`))?.plugins : undefined
+  if (!plugins || typeof plugins !== 'object') return {}
+  const home = parent($.plugin.root)
+  for (const [id, list] of Object.entries(plugins as Record<string, unknown>)) {
+    if (!id.startsWith('ampolletta@') || !Array.isArray(list)) continue
+    const mine = list.filter(x => typeof x?.installPath === 'string' && parent(x.installPath) === home)
+    if (mine.length === 0) continue
+    return {
+      marketplace: id.slice('ampolletta@'.length),
+      installed: (mine.find(x => x?.scope === 'user') ?? mine[0])?.version,
+    }
+  }
+  return {}
 }
 
 /** Una volta al giorno, per tutte le chat insieme: il numero dell'ultima versione su GitHub. */
@@ -393,13 +391,12 @@ async function versionLatest($: EngineInterface, at: number): Promise<string | u
   return v
 }
 
-type Auto = 'on' | 'off' | 'settings-off' | 'missing'
-
 /**
- * L'aggiornamento automatico di Ampolletta: vale prima la voce nelle impostazioni
- * (extraKnownMarketplaces), poi known_marketplaces.json, poi spento.
+ * Solo per il marketplace GitHub: l'aggiornamento automatico è acceso? Vale prima
+ * la voce nelle impostazioni (extraKnownMarketplaces), poi known_marketplaces.json.
+ * Solo lettura: lo accende l'utente da /plugin › Marketplaces.
  */
-async function autoUpdate($: EngineInterface): Promise<Auto> {
+async function autoUpdate($: EngineInterface): Promise<Versions['auto']> {
   const known = (await $.settings.read({ key: 'extraKnownMarketplaces' })) as
     | Record<string, { autoUpdate?: boolean } | undefined>
     | undefined
@@ -408,37 +405,23 @@ async function autoUpdate($: EngineInterface): Promise<Auto> {
   if (fromSettings === false) return 'settings-off'
   const dir = await pluginsDir($)
   const entry = dir ? (await readJson($, `${dir}/known_marketplaces.json`))?.[MARKETPLACE] : undefined
-  if (!entry) return 'missing'
+  if (!entry) return undefined
   return entry.autoUpdate === true ? 'on' : 'off'
-}
-
-/** /ampolletta automatico: accende l'aggiornamento automatico, come l'interruttore di /plugin. */
-async function turnOnAutoUpdate($: EngineInterface): Promise<Auto | 'already' | 'error'> {
-  const state = await autoUpdate($)
-  if (state === 'on') return 'already'
-  if (state !== 'off') return state
-  const path = `${await pluginsDir($)}/known_marketplaces.json`
-  try {
-    const known = JSON.parse(await $.fs.read(path))
-    if (!known?.[MARKETPLACE]) return 'missing'
-    known[MARKETPLACE].autoUpdate = true
-    await $.fs.write(path, `${JSON.stringify(known, null, 2)}\n`)
-    return (await autoUpdate($)) === 'on' ? 'on' : 'error'
-  } catch {
-    return 'error'
-  }
 }
 
 /** offline: solo i file sul computer, senza rete (per /ampolletta, che deve rispondere subito). */
 async function lookForUpdates($: EngineInterface, offline = false): Promise<void> {
   const at = await $.clock.now()
   const mine = (await readJson($, `${$.plugin.root}/.claude-plugin/plugin.json`))?.version
-  const installed = await versionInstalled($)
-  const latest = offline
-    ? (await read($, versions)).latest
-    : await versionLatest($, at)
+  const { marketplace, installed } = await whereFrom($)
+  if (marketplace !== MARKETPLACE) {
+    // libreria di Claude, altro marketplace o cartella di prova: niente rete, niente avvisi sulle versioni nuove
+    await update($, versions, () => ({ mine, installed, source: 'other' as const }))
+    return
+  }
+  const latest = offline ? (await read($, versions)).latest : await versionLatest($, at)
   const auto = await autoUpdate($).catch(() => undefined)
-  await update($, versions, () => ({ mine, installed, latest, auto }))
+  await update($, versions, () => ({ mine, installed, latest, auto, source: 'github' as const }))
 }
 
 /** true se questa chat usa l'ultima versione conosciuta. */
@@ -452,9 +435,9 @@ function updateNote(v: Versions, lang: Lang): string | undefined {
   const t = TEXT[lang]
   if (v.mine && isNewer(v.installed, v.mine)) return t.stale(v.installed!)
   const here = v.installed ?? v.mine
-  // con l'aggiornamento automatico acceso arriva da sola: niente da dire
-  if (v.auto === 'on' || !here || !isNewer(v.latest, here)) return undefined
-  return v.auto === 'off' ? t.newerAuto(v.latest!) : t.newer(v.latest!)
+  // solo da GitHub; con l'aggiornamento automatico acceso arriva da sola: niente da dire
+  if (v.source !== 'github' || v.auto === 'on' || !here || !isNewer(v.latest, here)) return undefined
+  return t.newer(v.latest!)
 }
 
 // ---------------------------------------------------------------------------
@@ -472,7 +455,6 @@ export const register: Register = on => {
     await $.command.register({
       name: 'ampolletta',
       description: TEXT[lang].cmdDescription,
-      argumentHint: lang === 'it' ? '[automatico]' : '[auto]',
     })
     if (started) return result
     started = true
@@ -540,22 +522,10 @@ export const register: Register = on => {
   on('command.run', { command: 'ampolletta' }, async ($, e) => {
     const lang = await read($, language)
     const t = TEXT[lang]
-    const arg = (e.args ?? '').trim().toLowerCase()
-    if (['automatico', 'auto', 'autoupdate', 'automatic'].includes(arg)) {
-      const done = await turnOnAutoUpdate($)
-      await lookForUpdates($, true).catch(() => undefined)
-      const text =
-        done === 'on' ? t.autoDone
-        : done === 'already' ? t.autoAlready
-        : done === 'settings-off' ? t.autoSettingsOff
-        : done === 'missing' ? t.autoMissing
-        : t.autoError
-      return { text }
-    }
     await lookForUpdates($, true).catch(() => undefined)
     const v = await read($, versions)
     const note = updateNote(v, lang)
-    const autoLine = v.auto ? t.cmdAuto[v.auto] : ''
+    const autoLine = v.source === 'github' && v.auto ? (t.cmdAuto[v.auto] ?? '') : ''
     // In fondo: aggiornamenti, regalo e, ultima riga, la versione letta dal plugin.
     const status = [...(note ? [note] : upToDate(v) ? [t.allGood] : []), ...(autoLine ? [autoLine] : [])]
     const footer = [

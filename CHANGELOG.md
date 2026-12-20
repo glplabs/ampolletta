@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.7 — December 20, 2026
+
+- Ready for Claude's plugin directory. Installed from the directory (or any marketplace other than `glplabs/ampolletta`), Ampolletta never goes online and shows no update notices of its own: updates come through Claude. It only says *type /reload-plugins* when a chat is still running an older version than the one installed.
+- Installed from GitHub, nothing changes for you: once a day it reads the latest version number, and while automatic updates are off the line tells you when a new version is out. `/ampolletta` now explains how to turn automatic updates on from `/plugin`.
+- Ampolletta no longer writes any Claude Code file. The `/ampolletta auto` command, which turned automatic updates on by writing to `known_marketplaces.json`, is gone; if you turned them on that way, they stay on.
+- The manifest now declares the one host Ampolletta can contact, `raw.githubusercontent.com`, and only for GitHub installs. The README explains both ways to install and what Ampolletta reads, for each.
+- Tests: 28 automatic tests pass (the 24 from 0.1.6, with the update tests rewritten, plus tests for directory installs in Italian and English, a chat left behind in a directory install, a development folder, automatic updates already on, and a check that Ampolletta writes no file). `claude plugin validate --profile directory --strict` passes.
+
 ## 0.1.6 — December 11, 2026
 
 - Clear for everyone, not just for people who know AI: every message now says what it means and whether you need to do something. `/ampolletta` starts with one line that says how things stand: *All good: you still have room, nothing to do*, *Heads up: a limit is about to run out…*, or *A limit has run out: you can use Claude again when it resets*. Below the limits, *What it means* explains in plain words the 5-hour limit, the 7-day limit and the percentages.
@@ -48,6 +56,14 @@
 ---
 
 ## Versioni (italiano)
+
+### 0.1.7 — 20 dicembre 2026
+
+- Pronta per la libreria dei plugin di Claude. Se l'hai installata dalla libreria (o da un marketplace diverso da `glplabs/ampolletta`), Ampolletta non va mai in rete e non mostra avvisi suoi sugli aggiornamenti: arrivano tramite Claude. Dice solo *scrivi /reload-plugins* quando una chat è rimasta indietro rispetto alla versione installata.
+- Se l'hai installata da GitHub non cambia niente: una volta al giorno legge il numero dell'ultima versione e, finché l'aggiornamento automatico è spento, la riga avvisa quando ne esce una nuova. `/ampolletta` ora spiega come accenderlo da `/plugin`.
+- Ampolletta non scrive più nessun file di Claude Code. Il comando `/ampolletta automatico`, che accendeva l'aggiornamento automatico scrivendo in `known_marketplaces.json`, non c'è più; se l'avevi acceso così, resta acceso.
+- Il manifest dichiara l'unico indirizzo che Ampolletta può contattare, `raw.githubusercontent.com`, e solo per chi l'ha installata da GitHub. La guida spiega i due modi di installarla e cosa legge Ampolletta in ciascun caso.
+- Prove: 28 prove automatiche passate (le 24 della 0.1.6, con quelle sugli aggiornamenti riscritte, più prove sull'installazione dalla libreria in italiano e in inglese, una chat rimasta indietro con la libreria, la cartella di prova, l'aggiornamento automatico già acceso e un controllo che non scriva nessun file). `claude plugin validate --profile directory --strict` passato.
 
 ### 0.1.6 — 11 dicembre 2026
 

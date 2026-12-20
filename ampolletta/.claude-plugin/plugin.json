@@ -1,6 +1,6 @@
 {
   "name": "ampolletta",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Claude's usage limits always in view, in plain words · I limiti di Claude sempre in vista, in parole semplici",
   "author": {
     "name": "GLP Labs",
@@ -18,6 +18,8 @@
   ],
   "icon": "./.claude-plugin/icon.png",
   "network": {
-    "hosts": []
+    "hosts": [
+      "raw.githubusercontent.com"
+    ]
   }
 }
