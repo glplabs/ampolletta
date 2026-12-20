@@ -420,7 +420,12 @@ async function lookForUpdates($: EngineInterface, offline = false): Promise<void
     return
   }
   const latest = offline ? (await read($, versions)).latest : await versionLatest($, at)
-  const auto = await autoUpdate($).catch(() => undefined)
+  let auto: Versions['auto']
+  try {
+    auto = await autoUpdate($)
+  } catch {
+    auto = undefined
+  }
   await update($, versions, () => ({ mine, installed, latest, auto, source: 'github' as const }))
 }
 
