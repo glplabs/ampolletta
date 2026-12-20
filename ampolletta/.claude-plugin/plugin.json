@@ -6,7 +6,10 @@
     "name": "GLP Labs",
     "url": "https://glplabs.eu"
   },
-  "homepage": "https://glplabs.eu",
+  "homepage": "https://glplabs.eu/en/ampolletta/",
+  "repository": "https://github.com/glplabs/ampolletta",
+  "documentationUrl": "https://github.com/glplabs/ampolletta#readme",
+  "supportUrl": "https://github.com/glplabs/ampolletta/issues",
   "types": "./types/index.d.ts",
   "license": "Apache-2.0",
   "keywords": [
