@@ -281,23 +281,31 @@ async function remember(
 // Lingua: quella del sistema (it se è in italiano, altrimenti en).
 // Mac: le lingue preferite; Windows: la lingua dell'interfaccia; Linux: la variabile LANG.
 
-async function ask($: EngineInterface, argv: string[], pattern: RegExp): Promise<string | undefined> {
-  try {
-    const r = await $.process.run(argv, { timeoutMs: 4000 })
-    if (r.exitCode !== 0) return undefined
-    return r.stdout.match(pattern)?.[1]?.toLowerCase()
-  } catch {
-    return undefined // il comando non c'è su questo sistema
-  }
+/** La prima parte del risultato di un comando, in minuscolo; undefined se il comando non c'è o non riesce. */
+function firstMatch(r: { exitCode: number; stdout: string }, pattern: RegExp): string | undefined {
+  if (r.exitCode !== 0) return undefined
+  return r.stdout.match(pattern)?.[1]?.toLowerCase()
 }
 
 async function detectLang($: EngineInterface): Promise<Lang> {
   const forced = (await $.env.get('AMPOLLETTA_LANG'))?.toLowerCase()
   if (forced === 'it' || forced === 'en') return forced
-  const code =
-    (await ask($, ['/usr/bin/defaults', 'read', '-g', 'AppleLanguages'], /"?([a-zA-Z]{2})[-_"\s,]/)) ??
-    (await ask($, ['powershell.exe', '-NoProfile', '-Command', '(Get-UICulture).Name'], /^\s*([a-zA-Z]{2})/)) ??
-    ((await $.env.get('LANG')) ?? '').slice(0, 2).toLowerCase()
+  let code: string | undefined
+  try {
+    const r = await $.process.run(['/usr/bin/defaults', 'read', '-g', 'AppleLanguages'], { timeoutMs: 4000 })
+    code = firstMatch(r, /"?([a-zA-Z]{2})[-_"\s,]/)
+  } catch {
+    code = undefined // non è un Mac
+  }
+  if (!code) {
+    try {
+      const r = await $.process.run(['powershell.exe', '-NoProfile', '-Command', '(Get-UICulture).Name'], { timeoutMs: 4000 })
+      code = firstMatch(r, /^\s*([a-zA-Z]{2})/)
+    } catch {
+      code = undefined // non è Windows
+    }
+  }
+  if (!code) code = ((await $.env.get('LANG')) ?? '').slice(0, 2).toLowerCase()
   return code === 'it' ? 'it' : 'en'
 }
 
@@ -312,7 +320,6 @@ async function detectLang($: EngineInterface): Promise<Lang> {
 // versione da raw.githubusercontent.com e l'avviso se ce n'è una nuova.
 // Ampolletta legge soltanto i file di Claude Code: non ne scrive nessuno.
 
-const LATEST_URL = 'https://raw.githubusercontent.com/glplabs/ampolletta/main/ampolletta/.claude-plugin/plugin.json'
 const MARKETPLACE = 'ampolletta'
 const LOOK_EVERY = 10 * 60_000
 
@@ -381,7 +388,7 @@ async function versionLatest($: EngineInterface, at: number): Promise<string | u
   await $.store.set('latestCheck', { t: at, v: last?.v }) // le altre chat aperte non ripetono il controllo
   let v = last?.v
   try {
-    const r = await $.http.fetch(LATEST_URL)
+    const r = await $.http.fetch('https://raw.githubusercontent.com/glplabs/ampolletta/main/ampolletta/.claude-plugin/plugin.json')
     const found = r.ok ? JSON.parse(r.text)?.version : undefined
     if (typeof found === 'string') v = found
   } catch {

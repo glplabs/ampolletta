@@ -16,10 +16,5 @@
     "status",
     "ampolletta"
   ],
-  "icon": "./.claude-plugin/icon.png",
-  "network": {
-    "hosts": [
-      "raw.githubusercontent.com"
-    ]
-  }
+  "icon": "./.claude-plugin/icon.png"
 }
