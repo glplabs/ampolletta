@@ -8,6 +8,8 @@ import type { EngineInterface, Register, SessionRateLimit, SessionContextUsage }
 
 import type { Lang, Reading, Versions, Window } from '../types'
 
+type AutoUpdate = 'on' | 'off' | 'settings-off' | undefined
+
 const reading = atom({ plugin: 'ampolletta', key: 'reading' } as const, null)
 const language = atom({ plugin: 'ampolletta', key: 'lang' } as const, 'en')
 const hasTurn = atom({ plugin: 'ampolletta', key: 'hasTurn' } as const, false)
@@ -403,16 +405,20 @@ async function versionLatest($: EngineInterface, at: number): Promise<string | u
  * la voce nelle impostazioni (extraKnownMarketplaces), poi known_marketplaces.json.
  * Solo lettura: lo accende l'utente da /plugin › Marketplaces.
  */
-async function autoUpdate($: EngineInterface): Promise<Versions['auto']> {
-  const raw = await $.settings.read({ key: 'extraKnownMarketplaces' })
-  const known = raw as Record<string, { autoUpdate?: boolean } | undefined> | undefined
-  const fromSettings = known?.[MARKETPLACE]?.autoUpdate
-  if (fromSettings === true) return 'on'
-  if (fromSettings === false) return 'settings-off'
-  const dir = await pluginsDir($)
-  const entry = dir ? (await readJson($, `${dir}/known_marketplaces.json`))?.[MARKETPLACE] : undefined
-  if (!entry) return undefined
-  return entry.autoUpdate === true ? 'on' : 'off'
+async function autoUpdate($: EngineInterface): Promise<AutoUpdate> {
+  try {
+    const raw = await $.settings.read({ key: 'extraKnownMarketplaces' })
+    const known = raw as Record<string, { autoUpdate?: boolean } | undefined> | undefined
+    const fromSettings = known?.[MARKETPLACE]?.autoUpdate
+    if (fromSettings === true) return 'on'
+    if (fromSettings === false) return 'settings-off'
+    const dir = await pluginsDir($)
+    const entry = dir ? (await readJson($, `${dir}/known_marketplaces.json`))?.[MARKETPLACE] : undefined
+    if (!entry) return undefined
+    return entry.autoUpdate === true ? 'on' : 'off'
+  } catch {
+    return undefined
+  }
 }
 
 /** offline: solo i file sul computer, senza rete (per /ampolletta, che deve rispondere subito). */
@@ -426,12 +432,7 @@ async function lookForUpdates($: EngineInterface, offline = false): Promise<void
     return
   }
   const latest = offline ? (await read($, versions)).latest : await versionLatest($, at)
-  let auto: Versions['auto']
-  try {
-    auto = await autoUpdate($)
-  } catch {
-    auto = undefined
-  }
+  const auto = await autoUpdate($)
   await update($, versions, () => ({ mine, installed, latest, auto, source: 'github' as const }))
 }
 
